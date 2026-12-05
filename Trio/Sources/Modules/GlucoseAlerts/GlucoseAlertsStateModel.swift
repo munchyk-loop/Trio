@@ -6,7 +6,6 @@ extension GlucoseAlerts {
         @Injected() var fetchGlucoseManager: FetchGlucoseManager!
 
         @Published var units: GlucoseUnits = .mgdL
-        @Published var glucoseBadge = false
         @Published var cgmAppInfo: CGMManagerAlertOwnership.OwningApp?
 
         var cgmProvidesOwnAlerts: Bool { cgmAppInfo != nil }
@@ -14,7 +13,6 @@ extension GlucoseAlerts {
         override func subscribe() {
             units = settingsManager.settings.units
             refreshCGMOwnership()
-            subscribeSetting(\.glucoseBadge, on: $glucoseBadge) { glucoseBadge = $0 }
         }
 
         /// Re-read whether the active CGM owns its own glucose alerts. The

@@ -11,13 +11,13 @@ struct SearchResultTarget: Hashable {
 }
 
 private struct SettingsHighlightScrollModifier: ViewModifier {
-    @Environment(SettingsSearchHighlight.self) private var searchHighlight
+    @Environment(SettingsSearchHighlight.self) private var searchHighlight: SettingsSearchHighlight?
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
-                .task(id: searchHighlight.highlightedSetting) {
-                    guard let target = searchHighlight.highlightedSetting else { return }
+                .task(id: searchHighlight?.highlightedSetting) {
+                    guard let target = searchHighlight?.highlightedSetting else { return }
                     try? await Task.sleep(for: .milliseconds(500))
                     guard !Task.isCancelled else { return }
                     withAnimation { proxy.scrollTo(target, anchor: .center) }
@@ -28,7 +28,7 @@ private struct SettingsHighlightScrollModifier: ViewModifier {
 
 private struct SettingsSearchHighlightAnimationModifier: ViewModifier {
     let label: String
-    @Environment(SettingsSearchHighlight.self) private var searchHighlight
+    @Environment(SettingsSearchHighlight.self) private var searchHighlight: SettingsSearchHighlight?
     @State private var highlightOpacity: Double = 0.0
 
     func body(content: Content) -> some View {
@@ -38,10 +38,10 @@ private struct SettingsSearchHighlightAnimationModifier: ViewModifier {
                     .animation(.easeOut(duration: 1.2), value: highlightOpacity)
             )
             .onAppear {
-                guard searchHighlight.highlightedSetting == label else { return }
+                guard searchHighlight?.highlightedSetting == label else { return }
                 startHighlightAnimation()
             }
-            .onChange(of: searchHighlight.highlightedSetting) { _, newValue in
+            .onChange(of: searchHighlight?.highlightedSetting) { _, newValue in
                 guard newValue == label else { return }
                 startHighlightAnimation()
             }
@@ -52,7 +52,7 @@ private struct SettingsSearchHighlightAnimationModifier: ViewModifier {
             try? await Task.sleep(for: .milliseconds(500))
             highlightOpacity = 0.6
             try? await Task.sleep(for: .milliseconds(800))
-            searchHighlight.highlightedSetting = nil
+            searchHighlight?.highlightedSetting = nil
             highlightOpacity = 0.0
         }
     }

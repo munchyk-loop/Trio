@@ -23,7 +23,7 @@ extension CGMSettings {
         var body: some View {
             List {
                 Section(
-                    header: Text("CGM Integration to Trio"),
+                    header: Text("Connected Device").textCase(nil),
                     content: {
                         if bluetoothManager.bluetoothAuthorization != .authorized {
                             HStack {
@@ -114,13 +114,13 @@ extension CGMSettings {
                         get: { selectedVerboseHint },
                         set: {
                             selectedVerboseHint = $0.map { AnyView($0) }
-                            hintLabel = String(localized: "Smooth Glucose Value")
+                            hintLabel = String(localized: "Smooth CGM Readings")
                         }
                     ),
                     units: state.units,
                     type: .boolean,
-                    label: String(localized: "Smooth Glucose Value"),
-                    miniHint: String(localized: "Smooth CGM readings using exponential smoothing."),
+                    label: String(localized: "Smooth CGM Readings"),
+                    miniHint: String(localized: "Smooth your CGM readings to reduce erratic jumps and better reflect natural glucose trends."),
                     verboseHint: VStack(alignment: .leading, spacing: 10) {
                         Text("Default: OFF").bold()
 
@@ -151,13 +151,42 @@ extension CGMSettings {
                         Text(
                             "This helps Trio make more stable dosing decisions by avoiding over-reactions to small or short-term changes. Important trends are kept, while unreliable fluctuations are filtered out."
                         )
-                    }
+                    },
+                    headerText: String(localized: "CGM Reliability")
                 )
+
+                if !displayClose {
+                    Section {
+                        SettingsUpcomingRow("Erratic CGM → Raise Target")
+                            .settingsSearchTarget(label: String(localized: "Erratic CGM → Raise Target"))
+                        SettingsEditorLink(
+                            title: "Raise Target",
+                            screen: .algorithmAdvancedSettings,
+                            setting: String(localized: "Noisy CGM Target Increase", comment: "Noisy CGM Target Increase")
+                        )
+                    }
+                    .settingsCard()
+
+                    Section {
+                        SettingsUpcomingRow("Sudden Rise → Pause AB")
+                            .settingsSearchTarget(label: String(localized: "Sudden Rise → Pause AB"))
+                        SettingsEditorLink(
+                            title: "Rise Threshold",
+                            screen: .smbSettings,
+                            setting: String(
+                                localized: "Max Allowed Glucose Rise for SMB",
+                                comment: "Max Allowed Glucose Rise for SMB, formerly Max Delta-BG Threshold"
+                            )
+                        )
+                    }
+                    .settingsCard()
+                }
             }
             .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("CGM")
+            .settingsHighlightScroll()
             .sheet(isPresented: $state.shouldDisplayCGMSetupSheet) {
                 switch state.cgmCurrent.type {
                 case .nightscout,

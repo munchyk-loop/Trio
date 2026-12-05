@@ -22,7 +22,7 @@ extension PumpConfig {
         var body: some View {
             List {
                 Section(
-                    header: Text("Pump Integration to Trio"),
+                    header: Text("Connected Device").textCase(nil),
                     content: {
                         if bluetoothManager.bluetoothAuthorization != .authorized {
                             HStack {
@@ -81,6 +81,44 @@ extension PumpConfig {
                     }
                 ).listRowBackground(Color.chart)
 
+                if !displayClose {
+                    Section {
+                        if let pumpState = state.pumpState,
+                           bluetoothManager.bluetoothAuthorization == .authorized
+                        {
+                            Button {
+                                state.setupPump = true
+                            } label: {
+                                SettingsRow(
+                                    title: "Type",
+                                    value: state.provider?.apsManager.pumpManager?.status.insulinType.map { Text($0.brandName) }
+                                )
+                            }
+                            .accessibilityHint(Text("Opens \(pumpState.name) settings"))
+                            .settingsSearchTarget(label: String(localized: "Type"))
+                        } else {
+                            Text("Type").foregroundStyle(.secondary)
+                        }
+                        SettingsUpcomingRow("Concentration")
+                            .settingsSearchTarget(label: String(localized: "Concentration"))
+                    } header: {
+                        Text("Insulin").textCase(nil)
+                    }
+                    .settingsCard()
+
+                    Section {
+                        SettingsEditorLink(
+                            title: "Auto Un-Suspend Pump",
+                            screen: .algorithmAdvancedSettings,
+                            setting: String(localized: "Unsuspend If No Temp", comment: "Unsuspend If No Temp")
+                        )
+                        .settingsSearchTarget(label: String(localized: "Auto Un-Suspend Pump"))
+                    } header: {
+                        Text("Pump").textCase(nil)
+                    }
+                    .settingsCard()
+                }
+
                 if state.pumpState != nil, state.provider?.apsManager?.pumpManager != nil {
                     Section {
                         LogShareRow(
@@ -96,6 +134,7 @@ extension PumpConfig {
             .onAppear(perform: configureView)
             .navigationBarTitleDisplayMode(.automatic)
             .navigationTitle("Insulin Pump")
+            .settingsHighlightScroll()
             .sheet(isPresented: $state.setupPump) {
                 if let pumpManager = state.provider.apsManager.pumpManager {
                     PumpSettingsView(

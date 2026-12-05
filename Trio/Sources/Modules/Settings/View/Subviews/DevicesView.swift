@@ -1,36 +1,24 @@
-//
-//  FeatureSettingsView.swift
-//  Trio
-//
-//  Created by Deniz Cengiz on 26.07.24.
-//
-import Foundation
 import SwiftUI
-import Swinject
 
-struct DevicesView: BaseView {
-    let resolver: Resolver
-
-    @ObservedObject var state: Settings.StateModel
-
-    @Environment(\.colorScheme) var colorScheme
-    @Environment(AppState.self) var appState
-
+struct DevicesView: View {
     var body: some View {
-        Form {
-            Section(
-                header: Text("Setup & Configuration"),
-                content: {
-                    Text("Insulin Pump").navigationLink(to: .pumpConfig, from: self)
-                    Text("Continuous Glucose Monitor").navigationLink(to: .cgm, from: self)
-                    Text("Smart Watch").navigationLink(to: .watch, from: self)
-                }
-            )
-            .listRowBackground(Color.chart)
+        SettingsPage {
+            Section {
+                NavigationLink("CGM", value: Screen.cgm)
+                NavigationLink("Insulin Pump", value: Screen.pumpConfig)
+            }
+            .settingsCard()
+
+            Section {
+                SettingsUpcomingRow("Site Tracker")
+            }
+            .settingsCard()
+
+            Section {
+                NavigationLink("Smart Watch", value: Screen.watch)
+            }
+            .settingsCard()
         }
-        .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
         .navigationTitle("Devices")
-        .navigationBarTitleDisplayMode(.automatic)
     }
 }

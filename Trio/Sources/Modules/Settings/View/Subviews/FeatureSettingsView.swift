@@ -1,53 +1,66 @@
-//
-//  FeatureSettingsView.swift
-//  Trio
-//
-//  Created by Deniz Cengiz on 26.07.24.
-//
-import Foundation
 import SwiftUI
 import Swinject
 
 struct FeatureSettingsView: BaseView {
     let resolver: Resolver
-
-    @ObservedObject var state: Settings.StateModel
-
-    @Environment(\.colorScheme) var colorScheme
-    @Environment(AppState.self) var appState
+    @StateObject var state = UserInterfaceSettings.StateModel()
+    @EnvironmentObject private var appIcons: Icons
+    @AppStorage("colorSchemePreference") private var appearance: ColorSchemeOption = .systemDefault
 
     var body: some View {
-        Form {
-            Section(
-                header: Text("Trio Features"),
-                content: {
-                    Text("Treatments").navigationLink(to: .treatmentsSettings, from: self)
-                    Text("Shortcuts").navigationLink(to: .shortcutsConfig, from: self)
-                    Text("Remote Control").navigationLink(to: .remoteControlConfig, from: self)
+        SettingsPage {
+            Section {
+                NavigationLink(value: Screen.iconConfig) {
+                    HStack {
+                        Text("Icon")
+                        Spacer()
+                        Image(appIcons.appIcon.rawValue)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 32, height: 32)
+                            .clipShape(.rect(cornerRadius: 7))
+                            .accessibilityHidden(true)
+                    }
                 }
-            )
-            .listRowBackground(Color.chart)
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(ColorSchemeOption.allCases) { choice in
+                        Text(choice.displayName).tag(choice)
+                    }
+                }
+                .settingsSearchTarget(label: String(localized: "Appearance"))
+            } header: {
+                Text("App").textCase(nil)
+            }
+            .settingsCard()
 
-            Section(
-                header: Text("Trio Personalization"),
-                content: {
-                    Text("User Interface").navigationLink(to: .userInterfaceSettings, from: self)
-                    Text("App Icons").navigationLink(to: .iconConfig, from: self)
-                }
-            )
-            .listRowBackground(Color.chart)
+            Section {
+                Toggle("Show Glucose In Icon Badge", isOn: $state.glucoseBadge)
+                    .settingsSearchTarget(label: String(localized: "Show Glucose In Icon Badge"))
+            } footer: {
+                Text("Display your current glucose in the notification badge on the Trio app icon.")
+            }
+            .settingsCard()
 
-            Section(
-                header: Text("Anonymized Data Sharing"),
-                content: {
-                    Text("App Diagnostics").navigationLink(to: .appDiagnostics, from: self)
-                }
-            )
-            .listRowBackground(Color.chart)
+            Section {
+                NavigationLink("Graph", value: Screen.settingsGraph)
+                NavigationLink("Statistics Bar", value: Screen.settingsStatisticsBar)
+            } header: {
+                Text("Home Screen").textCase(nil)
+            }
+            .settingsCard()
+
+            Section {
+                Toggle("Very Low Glucose Warning", isOn: $state.confirmBolusWhenVeryLowGlucose)
+                    .settingsSearchTarget(label: String(localized: "Very Low Glucose Warning"))
+            } header: {
+                Text("Bolus Screen").textCase(nil)
+            } footer: {
+                Text("Receive a warning prior to a manual bolus when your current or forecasted glucose is very low.")
+            }
+            .settingsCard()
         }
-        .scrollContentBackground(.hidden)
-        .background(appState.trioBackgroundColor(for: colorScheme))
-        .navigationTitle("Feature Settings")
-        .navigationBarTitleDisplayMode(.automatic)
+        .onAppear(perform: configureView)
+        .navigationTitle("Customize")
+        .settingsHighlightScroll()
     }
 }

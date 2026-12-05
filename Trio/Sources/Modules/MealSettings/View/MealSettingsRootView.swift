@@ -189,7 +189,7 @@ extension MealSettings {
                             }.padding(.top)
                         }.padding(.bottom)
                     }
-                ).listRowBackground(Color.chart)
+                ).settingsSearchTarget(label: String(localized: "Max Carbs"))
 
                 SettingInputSection(
                     decimalValue: $state.maxMealAbsorptionTime,

@@ -25,17 +25,17 @@ extension GlucoseAlerts {
         @Environment(\.colorScheme) var colorScheme
         @Environment(AppState.self) var appState
 
-        @State private var shouldDisplayHint: Bool = false
-        @State var hintDetent = PresentationDetent.large
-        @State var selectedVerboseHint: AnyView?
-        @State var hintLabel: String?
-        @State private var decimalPlaceholder: Decimal = 0.0
-        @State private var booleanPlaceholder: Bool = false
-        @State private var displayPickerLowGlucose: Bool = false
-        @State private var displayPickerHighGlucose: Bool = false
-
         var body: some View {
             List {
+                Section {
+                    NavigationLink("Add Profile") { Settings.AlertProfilePreview() }
+                } header: {
+                    Text("Profiles").textCase(nil)
+                } footer: {
+                    Text("Coming Soon")
+                }
+                .settingsCard()
+
                 if !enabledAlerts.isEmpty {
                     Section(header: Text("Enabled")) {
                         ForEach(enabledAlerts) { alarm in
@@ -84,34 +84,10 @@ extension GlucoseAlerts {
                     }
                     .disabled(!state.cgmProvidesOwnAlerts)
                 }.listRowBackground(Color.chart)
-
-                SettingInputSection(
-                    decimalValue: $decimalPlaceholder,
-                    booleanValue: $state.glucoseBadge,
-                    shouldDisplayHint: $shouldDisplayHint,
-                    selectedVerboseHint: Binding(
-                        get: { selectedVerboseHint },
-                        set: {
-                            selectedVerboseHint = $0.map { AnyView($0) }
-                            hintLabel = String(localized: "Show Glucose App Badge")
-                        }
-                    ),
-                    units: state.units,
-                    type: .boolean,
-                    label: String(localized: "Show Glucose App Badge"),
-                    miniHint: String(localized: "Show your current glucose on Trio app icon."),
-                    verboseHint: VStack(alignment: .leading, spacing: 10) {
-                        Text("Default: OFF").bold()
-                        Text(
-                            "This will add your current glucose on the top right of your Trio icon as a red notification badge. Changing setting takes effect on next Glucose reading."
-                        )
-                    },
-                    headerText: String(localized: "Glucose App Badge")
-                )
             }
             .scrollContentBackground(.hidden)
             .background(appState.trioBackgroundColor(for: colorScheme))
-            .navigationTitle("Glucose Alarms")
+            .navigationTitle("Glucose Alerts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -136,15 +112,6 @@ extension GlucoseAlerts {
                         onCancel: { sheet = nil }
                     )
                 }
-            }
-            .sheet(isPresented: $shouldDisplayHint) {
-                SettingInputHintView(
-                    hintDetent: $hintDetent,
-                    shouldDisplayHint: $shouldDisplayHint,
-                    hintLabel: hintLabel ?? "",
-                    hintText: selectedVerboseHint ?? AnyView(EmptyView()),
-                    sheetTitle: String(localized: "Help", comment: "Help sheet title")
-                )
             }
             .onAppear {
                 configureView()

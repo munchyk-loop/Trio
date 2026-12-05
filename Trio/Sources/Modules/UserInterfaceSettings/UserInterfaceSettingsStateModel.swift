@@ -2,6 +2,8 @@ import SwiftUI
 
 extension UserInterfaceSettings {
     final class StateModel: BaseStateModel<Provider> {
+        @Published var glucoseBadge = false
+        @Published var confirmBolusWhenVeryLowGlucose = false
         @Published var low: Decimal = 70
         @Published var high: Decimal = 180
         @Published var xGridLines = false
@@ -19,12 +21,14 @@ extension UserInterfaceSettings {
         @Published var requireAdjustmentsConfirmation: Bool = false
         @Published var currentGlucoseTarget: Decimal = 100
 
-        var units: GlucoseUnits = .mgdL
+        @Published private(set) var units: GlucoseUnits = .mgdL
 
         override func subscribe() {
             let units = settingsManager.settings.units
             self.units = units
 
+            subscribeSetting(\.glucoseBadge, on: $glucoseBadge) { glucoseBadge = $0 }
+            subscribeSetting(\.confirmBolus, on: $confirmBolusWhenVeryLowGlucose) { confirmBolusWhenVeryLowGlucose = $0 }
             subscribeSetting(\.xGridLines, on: $xGridLines) { xGridLines = $0 }
             subscribeSetting(\.yGridLines, on: $yGridLines) { yGridLines = $0 }
             subscribeSetting(\.rulerMarks, on: $rulerMarks) { rulerMarks = $0 }
@@ -55,6 +59,19 @@ extension UserInterfaceSettings {
                 requireAdjustmentsConfirmation = $0 }
 
             Task { await getCurrentGlucoseTarget() }
+        }
+
+        func refreshDisplayRange() {
+            let settings = settingsManager.settings
+            units = settings.units
+            low = settings.low
+            high = settings.high
+        }
+
+        func setGlucoseUnits(_ value: GlucoseUnits) {
+            guard !isInitial else { return }
+            settingsManager.settings.units = value
+            units = value
         }
 
         /// Resolves the glucose target active right now from the BG target schedule.

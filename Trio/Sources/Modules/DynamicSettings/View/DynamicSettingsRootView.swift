@@ -47,13 +47,20 @@ extension DynamicSettings {
 
         var body: some View {
             List {
+                Section {
+                    Text(
+                        "Dynamic ISF automatically adjusts your ISF as your insulin needs change, helping to keep you in range throughout the day."
+                    )
+                    .font(.subheadline)
+                }
+                .settingsCard()
                 Section(
                     header: Text("Dynamic Insulin Sensitivity"),
                     content: {
                         VStack(alignment: .leading) {
                             Picker(
                                 selection: $state.dynamicSensitivityType,
-                                label: Text("Dynamic ISF").multilineTextAlignment(.leading)
+                                label: Text("Adjustment Method").multilineTextAlignment(.leading)
                             ) {
                                 ForEach(DynamicSensitivityType.allCases) { selection in
                                     Text(selection.displayName).tag(selection)
@@ -143,7 +150,7 @@ extension DynamicSettings {
                             }.padding(.top)
                         }.padding(.bottom)
                     }
-                ).settingsSearchTarget(label: String(localized: "Dynamic ISF"))
+                ).settingsSearchTarget(label: String(localized: "Adjustment Method"))
 
                 if state.dynamicSensitivityType != .disabled {
                     if state.dynamicSensitivityType == .logarithmic {
@@ -151,11 +158,11 @@ extension DynamicSettings {
                             decimalValue: $state.adjustmentFactor,
                             booleanValue: $booleanPlaceholder,
                             shouldDisplayHint: shouldDisplayHintBinding,
-                            selectedVerboseHint: verboseHintBinding(label: String(localized: "Adjustment Factor (AF)")),
+                            selectedVerboseHint: verboseHintBinding(label: String(localized: "Adjustment Factor")),
                             // TODO?: include conditional links to Desmos logarithmic graphs based on which .glucose setting is used
                             units: state.units,
                             type: .decimal("adjustmentFactor"),
-                            label: String(localized: "Adjustment Factor (AF)"),
+                            label: String(localized: "Adjustment Factor"),
                             miniHint: String(localized: "Alter the rate of Dynamic ISF (Sensitivity) adjustments."),
                             verboseHint:
                             VStack(alignment: .leading, spacing: 10) {
@@ -176,10 +183,10 @@ extension DynamicSettings {
                             decimalValue: $state.adjustmentFactorSigmoid,
                             booleanValue: $booleanPlaceholder,
                             shouldDisplayHint: shouldDisplayHintBinding,
-                            selectedVerboseHint: verboseHintBinding(label: String(localized: "Sigmoid Adjustment Factor")),
+                            selectedVerboseHint: verboseHintBinding(label: String(localized: "Adjustment Factor")),
                             units: state.units,
                             type: .decimal("adjustmentFactorSigmoid"),
-                            label: String(localized: "Sigmoid Adjustment Factor"),
+                            label: String(localized: "Adjustment Factor"),
                             miniHint: String(localized: "Alter the rate of dynamic sensitivity adjustments for Sigmoid."),
                             verboseHint:
                             VStack(alignment: .leading, spacing: 10) {
@@ -204,10 +211,10 @@ extension DynamicSettings {
                         decimalValue: $state.weightPercentage,
                         booleanValue: $booleanPlaceholder,
                         shouldDisplayHint: shouldDisplayHintBinding,
-                        selectedVerboseHint: verboseHintBinding(label: String(localized: "Weighted Average of TDD")),
+                        selectedVerboseHint: verboseHintBinding(label: String(localized: "Recent / Historical")),
                         units: state.units,
                         type: .decimal("weightPercentage"),
-                        label: String(localized: "Weighted Average of TDD"),
+                        label: String(localized: "Recent / Historical"),
                         miniHint: String(localized: "Weight of 24-hr TDD against 10-day TDD."),
                         verboseHint:
                         VStack(alignment: .leading, spacing: 10) {
@@ -223,29 +230,30 @@ extension DynamicSettings {
                         }
                     )
 
-                    SettingInputSection(
-                        decimalValue: $decimalPlaceholder,
-                        booleanValue: $state.tddAdjBasal,
-                        shouldDisplayHint: shouldDisplayHintBinding,
-                        selectedVerboseHint: verboseHintBinding(label: String(localized: "Adjust Basal")),
-                        units: state.units,
-                        type: .boolean,
-                        label: String(localized: "Adjust Basal"),
-                        miniHint: String(localized: "Use Dynamic Ratio to adjust basal rates."),
-                        verboseHint: VStack(alignment: .leading, spacing: 10) {
-                            Text("Default: OFF").bold()
-                            Text(
-                                "Turn this setting on to give basal adjustments more agility. Keep this setting off if your basal needs are not highly variable."
-                            )
-                            Text(
-                                "Enabling Adjust Basal replaces the standard Autosens Ratio calculation with its own Autosens Ratio calculated as such:"
-                            )
-                            Text("Autosens Ratio =\n(Weighted Average of TDD) / (10-day Average of TDD)")
-                            Text("New Basal Profile =\n(Current Basal Profile) × (Autosens Ratio)")
-                        },
-                        headerText: String(localized: "Dynamic-dependent Features")
-                    )
+                    Section {
+                        Picker("Adjustment Method", selection: $state.tddAdjBasal) {
+                            Text("Autosens").tag(false)
+                            Text("TDD").tag(true)
+                        }
+                        .settingsSearchTarget(label: String(localized: "Basal Adjustment Method"))
+                    } header: {
+                        Text("Basal Adjustment").textCase(nil)
+                    } footer: {
+                        Text("Choose how DyISF calculates basal rate adjustments.")
+                    }
+                    .settingsCard()
                 }
+                Section {
+                    Toggle("Raise Target When Sensitive", isOn: $state.sensitivityRaisesTarget)
+                        .settingsSearchTarget(label: String(localized: "Raise Target When Sensitive"))
+                    Toggle("Lower Target When Resistant", isOn: $state.resistanceLowersTarget)
+                        .settingsSearchTarget(label: String(localized: "Lower Target When Resistant"))
+                } header: {
+                    Text("Target Adjustment").textCase(nil)
+                } footer: {
+                    Text("Choose how DyISF adjusts your glucose target in response to changing insulin sensitivity.")
+                }
+                .settingsCard()
             }
             .listSectionSpacing(sectionSpacing)
             .sheet(item: $hintPayload) { payload in
@@ -259,7 +267,7 @@ extension DynamicSettings {
             }
             .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))
             .onAppear(perform: configureView)
-            .navigationBarTitle("Dynamic Settings")
+            .navigationTitle("Dynamic ISF")
             .navigationBarTitleDisplayMode(.automatic)
             .settingsHighlightScroll()
         }

@@ -5,6 +5,22 @@ enum Screen: Identifiable, Hashable {
     case loading
     case home
     case settings
+    case settingsProfile
+    case settingsPersonalInformation
+    case settingsLanguageUnits
+    case settingsBackupRestore
+    case settingsSafetyLimits
+    case settingsBolusDelivery
+    case settingsAlgorithmAdvanced
+    case settingsNotificationPermissions
+    case settingsSystemAlerts
+    case settingsGraph
+    case settingsStatisticsBar
+    case settingsCaregivers
+    case settingsSupport
+    case settingsAbout
+    case settingsReleaseNotes
+    case settingsComingSoon(String)
     case configEditor(file: String)
     case nighscoutConfig
     case nighscoutConfigDirect
@@ -68,6 +84,38 @@ extension Screen {
             Home.RootView(resolver: resolver)
         case .settings:
             Settings.RootView(resolver: resolver)
+        case .settingsProfile:
+            Settings.ProfileView()
+        case .settingsPersonalInformation:
+            Settings.PersonalInformationView()
+        case .settingsLanguageUnits:
+            Settings.LanguageUnitsView(resolver: resolver)
+        case .settingsBackupRestore:
+            Settings.BackupRestoreView()
+        case .settingsSafetyLimits:
+            Settings.SafetyLimitsView(resolver: resolver)
+        case .settingsBolusDelivery:
+            Settings.BolusDeliveryView(resolver: resolver)
+        case .settingsAlgorithmAdvanced:
+            Settings.AdvancedView()
+        case .settingsNotificationPermissions:
+            Settings.NotificationPermissionsView()
+        case .settingsSystemAlerts:
+            Settings.SystemAlertsView()
+        case .settingsGraph:
+            Settings.GraphView(resolver: resolver)
+        case .settingsStatisticsBar:
+            Settings.StatisticsBarView(resolver: resolver)
+        case .settingsCaregivers:
+            Settings.CaregiversView()
+        case .settingsSupport:
+            Settings.SupportView(resolver: resolver)
+        case .settingsAbout:
+            Settings.AboutView()
+        case .settingsReleaseNotes:
+            Settings.ReleaseNotesView()
+        case let .settingsComingSoon(title):
+            SettingsComingSoonView(title: title)
         case let .configEditor(file):
             ConfigEditor.RootView(resolver: resolver, file: file)
         case .nighscoutConfig:
@@ -154,15 +202,15 @@ extension Screen {
         case .remoteControlConfig:
             RemoteControlConfig.RootView(resolver: resolver)
         case .devices:
-            DevicesView(resolver: resolver, state: Settings.StateModel())
+            DevicesView()
         case .therapySettings:
-            TherapySettingsView(resolver: resolver, state: Settings.StateModel())
+            TherapySettingsView()
         case .algorithmSettings:
-            AlgorithmSettings(resolver: resolver, state: Settings.StateModel())
+            AlgorithmSettings()
         case .featureSettings:
-            FeatureSettingsView(resolver: resolver, state: Settings.StateModel())
+            FeatureSettingsView(resolver: resolver)
         case .notificationSettings:
-            NotificationsView(resolver: resolver, state: Settings.StateModel())
+            NotificationsView(resolver: resolver)
         case .liveActivitySettings:
             LiveActivitySettings.RootView(resolver: resolver)
         case .liveActivityBottomRowSettings:
@@ -172,7 +220,7 @@ extension Screen {
         case .contactImage:
             ContactImage.RootView(resolver: resolver)
         case .serviceSettings:
-            ServicesView(resolver: resolver, state: Settings.StateModel())
+            ServicesView()
         case .autosensSettings:
             AutosensSettings.RootView(resolver: resolver)
         case .smbSettings:
