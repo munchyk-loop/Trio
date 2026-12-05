@@ -155,7 +155,7 @@ struct ContactImageDetailView: View {
             }
         }
         .sheet(isPresented: $state.isHelpSheetPresented) {
-            ContactImageHelpView(state: state, helpSheetDetent: $state.helpSheetDetent)
+            ContactImageHelpView(state: state)
         }
     }
 

@@ -8,7 +8,6 @@ extension AlarmWindows {
         @StateObject private var store = GlucoseAlertsStore.shared
 
         @State private var shouldDisplayHint: Bool = false
-        @State private var hintDetent = PresentationDetent.large
         @State private var selectedVerboseHint: AnyView?
         @State private var hintLabel: String?
 
@@ -108,7 +107,6 @@ extension AlarmWindows {
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $shouldDisplayHint) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHint,
                     hintLabel: hintLabel ?? "",
                     hintText: selectedVerboseHint ?? AnyView(EmptyView()),

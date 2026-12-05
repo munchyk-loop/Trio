@@ -22,7 +22,6 @@ struct AddTempTargetForm: View {
     @State private var didPressSave =
         false // only used for fixing the Disclaimer showing up after pressing save (after the state was resetted), maybe refactor this...
     @State private var shouldDisplayHint = false
-    @State var hintDetent = PresentationDetent.large
     @State var selectedVerboseHint: String?
     @State var hintLabel: String?
     var isCustomizedAdjustSens: Bool = false
@@ -67,7 +66,7 @@ struct AddTempTargetForm: View {
                 state.tempTargetTarget = TempTargetCalculations.normalTarget
             }
             .sheet(isPresented: $state.isHelpSheetPresented) {
-                TempTargetHelpView(state: state, helpSheetDetent: $state.helpSheetDetent)
+                TempTargetHelpView(state: state)
             }
         }
     }

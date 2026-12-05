@@ -12,9 +12,6 @@ struct QuickPickTreatmentsView: View {
     @State private var showInfo = false
     @State private var isEnacting = false
     @State private var enactAlert: EnactAlert?
-    @State private var sheetHeight: CGFloat = 320
-
-    private static let navigationBarAllowance: CGFloat = 70
 
     private struct EnactAlert: Identifiable {
         let id = UUID()
@@ -29,51 +26,49 @@ struct QuickPickTreatmentsView: View {
         let titleText = String(localized: "Quick-Pick Treatments", comment: "Title of the quick-pick treatments sheet")
         NavigationStack {
             ZStack {
-                VStack(alignment: .leading) {
-                    if !displayedCarbSuggestions.isEmpty {
-                        pillRow(
-                            amounts: displayedCarbSuggestions,
-                            selected: selectedCarbAmount,
-                            accentColor: Color.orange,
-                            format: .number.precision(.fractionLength(0)),
-                            unit: carbUnitLabel,
-                            unitSpoken: String(localized: "grams", comment: "Accessibility: carb unit spoken"),
-                            select: toggleCarbSelection
+                ScrollView {
+                    VStack(alignment: .leading) {
+                        if !displayedCarbSuggestions.isEmpty {
+                            pillRow(
+                                amounts: displayedCarbSuggestions,
+                                selected: selectedCarbAmount,
+                                accentColor: Color.orange,
+                                format: .number.precision(.fractionLength(0)),
+                                unit: carbUnitLabel,
+                                unitSpoken: String(localized: "grams", comment: "Accessibility: carb unit spoken"),
+                                select: toggleCarbSelection
+                            )
+                            .padding(.top)
+                        }
+
+                        if !displayedBolusSuggestions.isEmpty {
+                            pillRow(
+                                amounts: displayedBolusSuggestions,
+                                selected: selectedBolusAmount,
+                                accentColor: Color.accentColor,
+                                format: .insulin,
+                                unit: bolusUnitLabel,
+                                unitSpoken: String(localized: "units", comment: "Accessibility: insulin unit spoken"),
+                                select: toggleBolusSelection
+                            )
+                            .padding(.top, displayedCarbSuggestions.isEmpty ? 0 : 12)
+                        }
+
+                        Text(
+                            "Your most-used amounts at similar times on similar days. Tap a bolus, a carb amount, or both.",
+                            comment: "Subtitle of the quick-pick treatments pill rows"
                         )
-                        .padding(.top)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .padding()
+
+                        slideToConfirmButton
                     }
-
-                    if !displayedBolusSuggestions.isEmpty {
-                        pillRow(
-                            amounts: displayedBolusSuggestions,
-                            selected: selectedBolusAmount,
-                            accentColor: Color.accentColor,
-                            format: .insulin,
-                            unit: bolusUnitLabel,
-                            unitSpoken: String(localized: "units", comment: "Accessibility: insulin unit spoken"),
-                            select: toggleBolusSelection
-                        )
-                        .padding(.top, displayedCarbSuggestions.isEmpty ? 0 : 12)
-                    }
-
-                    Text(
-                        "Your most-used amounts at similar times on similar days. Tap a bolus, a carb amount, or both.",
-                        comment: "Subtitle of the quick-pick treatments pill rows"
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .padding()
-
-                    slideToConfirmButton
+                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal)
-                .frame(maxWidth: .infinity)
-                .fixedSize(horizontal: false, vertical: true)
                 .blur(radius: isEnacting ? 5 : 0)
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    sheetHeight = $0 + Self.navigationBarAllowance
-                }
 
                 if isEnacting {
                     CustomProgressView(text: progressText.displayName)
@@ -115,8 +110,7 @@ struct QuickPickTreatmentsView: View {
                 Text(alert.message)
             }
         }
-        .presentationDetents([.height(sheetHeight)])
-        .presentationDragIndicator(.visible)
+        .presentationDetents([.large])
         .interactiveDismissDisabled(isEnacting || enactAlert != nil)
     }
 

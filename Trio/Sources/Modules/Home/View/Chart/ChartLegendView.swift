@@ -6,8 +6,6 @@ struct ChartLegendView: View {
 
     var state: Home.StateModel
 
-    @State var legendSheetDetent = PresentationDetent.large
-
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading) {
@@ -231,10 +229,7 @@ struct ChartLegendView: View {
             .padding([.horizontal, .bottom])
             .listSectionSpacing(10)
             .ignoresSafeArea(edges: .top)
-            .presentationDetents(
-                [.fraction(0.9), .large],
-                selection: $legendSheetDetent
-            )
+            .presentationDetents([.large])
         }
     }
 

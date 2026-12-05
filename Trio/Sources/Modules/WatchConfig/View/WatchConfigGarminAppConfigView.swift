@@ -7,7 +7,6 @@ struct WatchConfigGarminAppConfigView: View {
     @State private var shouldDisplayHint2: Bool = false
     @State private var shouldDisplayHint3: Bool = false
     @State private var shouldDisplayHint4: Bool = false
-    @State var hintDetent = PresentationDetent.large
     @State private var shouldShowWatchfaceSwitchConfirmDialog: Bool = false
 
     @Environment(\.colorScheme) var colorScheme
@@ -214,7 +213,6 @@ struct WatchConfigGarminAppConfigView: View {
 
         .sheet(isPresented: $shouldDisplayHint1) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint1,
                 hintLabel: "Choose Garmin Watchface",
                 hintText: Text(
@@ -230,7 +228,6 @@ struct WatchConfigGarminAppConfigView: View {
         }
         .sheet(isPresented: $shouldDisplayHint4) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint4,
                 hintLabel: "Choose Garmin Datafield",
                 hintText: Text(
@@ -244,7 +241,6 @@ struct WatchConfigGarminAppConfigView: View {
         }
         .sheet(isPresented: $shouldDisplayHint2) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint2,
                 hintLabel: "Disable watchface data transmission",
                 hintText: Text(
@@ -256,7 +252,6 @@ struct WatchConfigGarminAppConfigView: View {
         }
         .sheet(isPresented: $shouldDisplayHint3) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint3,
                 hintLabel: "Choose data support",
                 hintText: Text(

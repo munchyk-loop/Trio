@@ -6,10 +6,8 @@ struct LoopStatusView: View {
 
     var state: Home.StateModel
 
-    @State private var sheetContentHeight = CGFloat.zero
     // Help Sheet
     @State var isHelpSheetPresented: Bool = false
-    @State var helpSheetDetent = PresentationDetent.fraction(0.9)
 
     @State private var statusTitle: String = ""
     @State private var lastDetermination: OrefDetermination?
@@ -112,12 +110,6 @@ struct LoopStatusView: View {
             .padding(.vertical)
             .padding(.horizontal, 20)
             .ignoresSafeArea(edges: .top)
-            .background {
-                GeometryReader { geo in
-                    Color.clear
-                        .preference(key: ContentSizeKey.self, value: geo.size)
-                }
-            }
             .onAppear {
                 setStatusTitle()
             }
@@ -128,20 +120,13 @@ struct LoopStatusView: View {
                 setStatusTitle()
             }
             .sheet(isPresented: $isHelpSheetPresented) {
-                LoopStatusHelpView(state: state, helpSheetDetent: $helpSheetDetent, isHelpSheetPresented: $isHelpSheetPresented)
+                LoopStatusHelpView(state: state, isHelpSheetPresented: $isHelpSheetPresented)
             }
         }
         .onAppear {
             lastDetermination = state.determinationsFromPersistence.first
         }
-        .presentationDetents([
-            sheetContentHeight > 0 ? .height(sheetContentHeight) : .fraction(0.9),
-            .large
-        ])
-        .presentationDragIndicator(.visible)
-        .onPreferenceChange(ContentSizeKey.self) { newSize in
-            sheetContentHeight = newSize.height
-        }
+        .presentationDetents([.large])
         .background(appState.trioBackgroundColor(for: colorScheme))
         .scrollContentBackground(.hidden)
     }
@@ -328,20 +313,5 @@ struct LoopStatusView: View {
         }
 
         return tags
-    }
-}
-
-struct ContentSizeKey: PreferenceKey {
-    static var defaultValue: CGSize = .zero
-
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
-        // If multiple views report sizes, pick whichever logic you prefer:
-        // - The largest height
-        // - The sum
-        // For a single child, just use nextValue() directly if you like.
-        let next = nextValue()
-        if next.height > value.height {
-            value = next
-        }
     }
 }

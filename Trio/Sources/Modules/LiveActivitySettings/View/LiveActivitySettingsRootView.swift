@@ -10,7 +10,6 @@ extension LiveActivitySettings {
         @State private var shouldDisplayHintLockScreen: Bool = false
         @State private var shouldDisplayHintSmartStack: Bool = false
         @State private var shouldDisplayHintGlucoseForecasts: Bool = false
-        @State var hintDetent = PresentationDetent.large
         @State var selectedVerboseHint: AnyView?
         @State var hintLabel: String?
         @State private var decimalPlaceholder: Decimal = 0.0
@@ -255,7 +254,6 @@ extension LiveActivitySettings {
             })
             .sheet(isPresented: $shouldDisplayHintLockScreen) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHintLockScreen,
                     hintLabel: hintLabel ?? "",
                     hintText: selectedVerboseHint ?? AnyView(EmptyView()),
@@ -264,7 +262,6 @@ extension LiveActivitySettings {
             }
             .sheet(isPresented: $shouldDisplayHintSmartStack) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHintSmartStack,
                     hintLabel: hintLabel ?? "",
                     hintText: selectedVerboseHint ?? AnyView(EmptyView()),
@@ -273,7 +270,6 @@ extension LiveActivitySettings {
             }
             .sheet(isPresented: $shouldDisplayHintGlucoseForecasts) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHintGlucoseForecasts,
                     hintLabel: hintLabel ?? "",
                     hintText: selectedVerboseHint ?? AnyView(EmptyView()),

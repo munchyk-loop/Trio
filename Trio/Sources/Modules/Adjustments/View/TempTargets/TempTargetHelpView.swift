@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TempTargetHelpView: View {
     var state: Adjustments.StateModel
-    var helpSheetDetent: Binding<PresentationDetent>
 
     var body: some View {
         NavigationStack {
@@ -58,9 +57,6 @@ struct TempTargetHelpView: View {
         }
         .padding(.vertical)
         .scrollContentBackground(.hidden)
-        .presentationDetents(
-            [.fraction(0.9), .large],
-            selection: helpSheetDetent
-        )
+        .presentationDetents([.large])
     }
 }

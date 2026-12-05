@@ -11,7 +11,6 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
     private static let previewDelta = 6
 
     @State private var shouldDisplayHintFont: Bool = false
-    @State private var hintDetent = PresentationDetent.large
 
     @Environment(\.colorScheme) var colorScheme
     @Environment(AppState.self) var appState
@@ -45,7 +44,6 @@ struct LiveActivitySimpleWidgetConfiguration: BaseView {
         .listSectionSpacing(sectionSpacing)
         .sheet(isPresented: $shouldDisplayHintFont) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHintFont,
                 hintLabel: String(localized: "Glucose Reading Font"),
                 hintText: AnyView(fontHintText),

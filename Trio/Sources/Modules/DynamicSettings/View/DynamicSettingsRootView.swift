@@ -5,7 +5,6 @@ extension DynamicSettings {
     struct RootView: BaseView {
         let resolver: Resolver
         @StateObject var state = StateModel()
-        @State var hintDetent = PresentationDetent.large
         @State private var hintPayload: HintPayload?
         @State private var decimalPlaceholder: Decimal = 0.0
         @State private var booleanPlaceholder: Bool = false
@@ -258,7 +257,6 @@ extension DynamicSettings {
             .listSectionSpacing(sectionSpacing)
             .sheet(item: $hintPayload) { payload in
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: shouldDisplayHintBinding,
                     hintLabel: payload.label,
                     hintText: payload.content,

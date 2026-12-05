@@ -28,7 +28,6 @@ struct WatchConfigAppleWatchView: BaseView {
     @ObservedObject var state: WatchConfig.StateModel
 
     @State private var shouldDisplayHint: Bool = false
-    @State var hintDetent = PresentationDetent.large
     @State var selectedVerboseHint: AnyView?
     @State var hintLabel: String?
     @State private var decimalPlaceholder: Decimal = 0.0
@@ -270,7 +269,6 @@ struct WatchConfigAppleWatchView: BaseView {
         .onAppear { state.refreshWatchSensor() }
         .sheet(isPresented: $shouldDisplayHint) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint,
                 hintLabel: hintLabel ?? "",
                 hintText: selectedVerboseHint ?? AnyView(EmptyView()),

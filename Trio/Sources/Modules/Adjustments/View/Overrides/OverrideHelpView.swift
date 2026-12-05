@@ -2,7 +2,6 @@ import SwiftUI
 
 struct OverrideHelpView: View {
     var state: Adjustments.StateModel
-    var helpSheetDetent: Binding<PresentationDetent>
 
     var body: some View {
         NavigationStack {
@@ -47,9 +46,6 @@ struct OverrideHelpView: View {
 
         .padding(.vertical)
         .scrollContentBackground(.hidden)
-        .presentationDetents(
-            [.fraction(0.9), .large],
-            selection: helpSheetDetent
-        )
+        .presentationDetents([.large])
     }
 }

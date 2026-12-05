@@ -8,7 +8,6 @@ extension PumpConfig {
         let bluetoothManager: BluetoothStateManager
         @StateObject var state = StateModel()
         @State private var shouldDisplayHint: Bool = false
-        @State var hintDetent = PresentationDetent.large
         @State var selectedVerboseHint: AnyView?
         @State var hintLabel: String?
         @State private var decimalPlaceholder: Decimal = 0.0
@@ -117,7 +116,6 @@ extension PumpConfig {
             }
             .sheet(isPresented: $shouldDisplayHint) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHint,
                     hintLabel: "Pump Pairing to Trio",
                     hintText: AnyView(

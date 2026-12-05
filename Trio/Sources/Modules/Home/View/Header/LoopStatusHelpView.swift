@@ -5,7 +5,6 @@ struct LoopStatusHelpView: View {
     @Environment(\.colorScheme) var colorScheme
 
     var state: Home.StateModel
-    var helpSheetDetent: Binding<PresentationDetent>
     var isHelpSheetPresented: Binding<Bool>
 
     var body: some View {
@@ -197,10 +196,7 @@ struct LoopStatusHelpView: View {
             .padding([.horizontal, .bottom])
             .listSectionSpacing(10)
             .ignoresSafeArea(edges: .top)
-            .presentationDetents(
-                [.fraction(0.9), .large],
-                selection: helpSheetDetent
-            )
+            .presentationDetents([.large])
         }
     }
 

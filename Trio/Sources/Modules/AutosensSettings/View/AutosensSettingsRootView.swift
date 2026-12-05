@@ -6,7 +6,6 @@ extension AutosensSettings {
         let resolver: Resolver
         @StateObject var state = StateModel()
         @State private var shouldDisplayHint: Bool = false
-        @State var hintDetent = PresentationDetent.large
         @State var selectedVerboseHint: AnyView?
         @State var hintLabel: String?
         @State private var decimalPlaceholder: Decimal = 0.0
@@ -213,7 +212,6 @@ extension AutosensSettings {
             .listSectionSpacing(sectionSpacing)
             .sheet(isPresented: $shouldDisplayHint) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHint,
                     hintLabel: hintLabel ?? "",
                     hintText: selectedVerboseHint ?? AnyView(EmptyView()),

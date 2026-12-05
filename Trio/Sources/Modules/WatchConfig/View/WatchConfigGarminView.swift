@@ -5,7 +5,6 @@ struct WatchConfigGarminView: View {
     @ObservedObject var state: WatchConfig.StateModel
     @State private var showDeviceList = false
     @State private var shouldDisplayHint: Bool = false
-    @State var hintDetent = PresentationDetent.large
 
     @Environment(\.colorScheme) var colorScheme
     @Environment(AppState.self) var appState
@@ -184,7 +183,6 @@ struct WatchConfigGarminView: View {
         .background(appState.trioBackgroundColor(for: colorScheme))
         .sheet(isPresented: $shouldDisplayHint) {
             SettingInputHintView(
-                hintDetent: $hintDetent,
                 shouldDisplayHint: $shouldDisplayHint,
                 hintLabel: "Add Device",
                 hintText: Text(

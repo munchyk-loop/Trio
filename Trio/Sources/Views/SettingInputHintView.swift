@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SettingInputHintView<HintView: View>: View {
-    @Binding var hintDetent: PresentationDetent
     @Binding var shouldDisplayHint: Bool
     var hintLabel: String
     var hintText: HintView
@@ -33,9 +32,6 @@ struct SettingInputHintView<HintView: View>: View {
             .padding(.horizontal)
         }
         .padding(.vertical)
-        .presentationDetents(
-            [.fraction(0.9), .large],
-            selection: $hintDetent
-        )
+        .presentationDetents([.large])
     }
 }

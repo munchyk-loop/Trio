@@ -74,7 +74,6 @@ extension Adjustments {
 
         // Help Sheet
         var isHelpSheetPresented: Bool = false
-        var helpSheetDetent = PresentationDetent.large
 
         // Combine
         private var cancellables = Set<AnyCancellable>()

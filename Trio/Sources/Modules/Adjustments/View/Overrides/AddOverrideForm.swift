@@ -58,7 +58,7 @@ struct AddOverrideForm: View {
             }
             .onAppear { targetStep = state.units == .mgdL ? 5 : 9 }
             .sheet(isPresented: $state.isHelpSheetPresented) {
-                OverrideHelpView(state: state, helpSheetDetent: $state.helpSheetDetent)
+                OverrideHelpView(state: state)
             }
         }
     }

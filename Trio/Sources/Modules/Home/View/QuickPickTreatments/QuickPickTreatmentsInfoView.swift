@@ -29,7 +29,6 @@ struct QuickPickTreatmentsInfoView: View {
             .padding([.horizontal, .bottom])
             .padding(.top, 4)
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .presentationDetents([.large])
     }
 }

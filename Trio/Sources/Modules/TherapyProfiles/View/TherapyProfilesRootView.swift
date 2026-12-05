@@ -9,7 +9,6 @@ extension TherapyProfiles {
         @State private var isNamingNewProfile = false
         @State private var newProfileName = ""
         @State private var shouldDisplayHint = false
-        @State private var hintDetent = PresentationDetent.large
         @State private var editedSwitch: EditedSwitch?
 
         private struct EditedSwitch: Identifiable {
@@ -84,7 +83,6 @@ extension TherapyProfiles {
             }
             .sheet(isPresented: $shouldDisplayHint) {
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: $shouldDisplayHint,
                     hintLabel: String(localized: "Therapy Profiles"),
                     hintText: AnyView(

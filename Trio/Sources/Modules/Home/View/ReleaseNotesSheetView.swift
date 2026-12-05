@@ -153,7 +153,6 @@ struct ReleaseNotesSheetView: View {
             .background(appState.trioBackgroundColor(for: colorScheme))
         }
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
 }
 

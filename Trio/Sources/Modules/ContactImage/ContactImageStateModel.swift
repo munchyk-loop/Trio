@@ -11,7 +11,6 @@ extension ContactImage {
         var units: GlucoseUnits = .mmolL
         // Help Sheet
         var isHelpSheetPresented: Bool = false
-        var helpSheetDetent = PresentationDetent.large
 
         // Current state for live preview
         var state = ContactImageState()

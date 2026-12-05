@@ -120,7 +120,7 @@ struct EditOverrideForm: View {
                 }
             }
             .sheet(isPresented: $state.isHelpSheetPresented) {
-                OverrideHelpView(state: state, helpSheetDetent: $state.helpSheetDetent)
+                OverrideHelpView(state: state)
             }
         }
     }

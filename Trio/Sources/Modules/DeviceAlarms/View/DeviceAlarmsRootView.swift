@@ -25,7 +25,6 @@ extension DeviceAlarms {
         @State private var pendingNewSeverity: DeviceAlertSeverity?
 
         @State private var shouldDisplayHint: Bool = false
-        @State var hintDetent = PresentationDetent.large
         @State var selectedVerboseHint: AnyView?
 
         @Environment(\.colorScheme) var colorScheme
@@ -103,7 +102,6 @@ extension DeviceAlarms {
                     )
                 case let .help(severity):
                     SettingInputHintView(
-                        hintDetent: $hintDetent,
                         shouldDisplayHint: Binding(
                             get: { sheet != nil },
                             set: { if !$0 { sheet = nil } }

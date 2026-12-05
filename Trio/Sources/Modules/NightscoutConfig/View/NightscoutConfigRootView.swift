@@ -7,7 +7,6 @@ extension NightscoutConfig {
         let resolver: Resolver
         let displayClose: Bool
         @StateObject var state = StateModel()
-        @State var hintDetent = PresentationDetent.large
         @State private var hintPayload: HintPayload?
         @State private var decimalPlaceholder: Decimal = 0.0
         @State private var booleanPlaceholder: Bool = false
@@ -127,7 +126,6 @@ extension NightscoutConfig {
             }
             .sheet(item: $hintPayload) { payload in
                 SettingInputHintView(
-                    hintDetent: $hintDetent,
                     shouldDisplayHint: shouldDisplayHintBinding,
                     hintLabel: payload.label,
                     hintText: payload.content,

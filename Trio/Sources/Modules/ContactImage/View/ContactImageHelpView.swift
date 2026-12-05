@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContactImageHelpView: View {
     var state: ContactImage.StateModel
-    var helpSheetDetent: Binding<PresentationDetent>
 
     var body: some View {
         NavigationStack {
@@ -81,9 +80,6 @@ struct ContactImageHelpView: View {
                 .padding(.horizontal)
         }
         .padding(.vertical)
-        .presentationDetents(
-            [.fraction(0.9), .large],
-            selection: helpSheetDetent
-        )
+        .presentationDetents([.large])
     }
 }

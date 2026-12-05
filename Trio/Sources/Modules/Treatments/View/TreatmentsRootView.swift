@@ -21,7 +21,6 @@ extension Treatments {
 
         @State private var showPresetSheet = false
         @State private var autofocus: Bool = true
-        @State private var calculatorDetent = PresentationDetent.large
         @State private var pushed: Bool = false
         @State private var debounce: DispatchWorkItem?
         @State private var showFatProteinOrderBanner = false

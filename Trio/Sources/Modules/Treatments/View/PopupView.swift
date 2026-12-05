@@ -119,7 +119,6 @@ struct PopupView: View {
     var state: Treatments.StateModel
 
     /// Controls the preferred presentation size of the popup.
-    @State private var calcPopupDetent = PresentationDetent.large
 
     /// Trigger for flashing scroll indicators when view appears.
     /// Helps users discover scrollable content.
@@ -199,10 +198,7 @@ struct PopupView: View {
                 .padding([.horizontal, .bottom])
             }
             .navigationBarTitle(String(localized: "Bolus Calculator Details"), displayMode: .inline)
-            .presentationDetents(
-                [.fraction(0.9), .large],
-                selection: $calcPopupDetent
-            )
+            .presentationDetents([.large])
         }
     }
 

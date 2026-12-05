@@ -104,7 +104,7 @@ struct EditTempTargetForm: View {
                 }
             }
             .sheet(isPresented: $state.isHelpSheetPresented) {
-                TempTargetHelpView(state: state, helpSheetDetent: $state.helpSheetDetent)
+                TempTargetHelpView(state: state)
             }
         }
     }
