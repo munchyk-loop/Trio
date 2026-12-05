@@ -6,9 +6,6 @@ struct LogShareRow: View {
     let kinds: [LogExport.Kind]
     let logExport: LogExport?
 
-    @State private var showKinds = false
-    @State private var showDays = false
-    @State private var pendingKind: LogExport.Kind?
     @State private var isPreparing = false
     @State private var file: URL?
     @State private var sharedFile: SharedFile?
@@ -16,60 +13,39 @@ struct LogShareRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Button(action: start) {
-                HStack {
-                    Text(title)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    if isPreparing {
-                        ProgressView()
-                    } else {
-                        Image(systemName: "chevron.right")
-                            .foregroundColor(.secondary)
-                            .font(.footnote)
+            Menu {
+                if let kind = kinds.first, kinds.count == 1 {
+                    dateRangeButtons(for: kind)
+                } else {
+                    ForEach(kinds, id: \.self) { kind in
+                        Menu(kind.label) {
+                            dateRangeButtons(for: kind)
+                        }
                     }
                 }
+            } label: {
+                if isPreparing {
+                    LabeledContent {
+                        ProgressView()
+                    } label: {
+                        Text(title)
+                    }
+                } else {
+                    Label(title, systemImage: "square.and.arrow.up")
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .disabled(isPreparing || logExport == nil || kinds.isEmpty)
+            .accessibilityHint("Your Nightscout address, passwords and device serial numbers are removed.")
 
             if let footnote {
-                Text(footnote)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .lineLimit(nil)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
+                Text(footnote).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .accessibilityElement(children: .combine)
-        .glassActionSheet(
-            "Share Logs",
-            message: Text("Your Nightscout address, passwords and device serial numbers are removed."),
-            isPresented: $showKinds,
-            actions: kinds.map { kind in
-                GlassSheetAction(kind.label) { pendingKind = kind }
-            },
-            // A cover presented while another is still dismissing never appears and blocks touches
-            onDismiss: {
-                if pendingKind != nil { showDays = true }
-            }
-        )
-        .glassActionSheet(
-            "How far back?",
-            isPresented: $showDays,
-            actions: [
-                GlassSheetAction("Last 24 Hours") { share(days: 1) },
-                GlassSheetAction("Last 3 Days") { share(days: 3) },
-                GlassSheetAction("Last 7 Days") { share(days: 7) }
-            ],
-            onCancel: { pendingKind = nil }
-        )
         // item: hands the file to the sheet; isPresented: could build it before file was set and share nothing
         .sheet(item: $sharedFile, onDismiss: discardFile) { shared in
             // The share sheet takes seconds to build on device; keep the spinner until it shows
             ShareSheet(activityItems: [shared.url])
+                .presentationDetents([.large])
                 .onAppear { isPreparing = false }
         }
         .alert("Could not prepare logs", isPresented: $showError) {
@@ -77,20 +53,14 @@ struct LogShareRow: View {
         }
     }
 
-    private func start() {
-        guard !isPreparing else { return }
-        if kinds.count == 1 {
-            pendingKind = kinds.first
-            showDays = true
-        } else {
-            pendingKind = nil
-            showKinds = true
-        }
+    @ViewBuilder private func dateRangeButtons(for kind: LogExport.Kind) -> some View {
+        Button("Last 24 Hours") { share(kind, days: 1) }
+        Button("Last 3 Days") { share(kind, days: 3) }
+        Button("Last 7 Days") { share(kind, days: 7) }
     }
 
-    private func share(days: Int) {
-        guard let kind = pendingKind, let logExport else { return }
-        pendingKind = nil
+    private func share(_ kind: LogExport.Kind, days: Int) {
+        guard !isPreparing, let logExport else { return }
         isPreparing = true
         Task { @MainActor in
             do {

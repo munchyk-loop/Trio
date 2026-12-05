@@ -377,21 +377,8 @@ extension Settings {
                         detail: "Use the peak time for your selected insulin type or choose a custom peak time."
                     )
                 ) {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { showPeakTime.toggle() }
-                    } label: {
-                        SettingsField(
-                            title: "Insulin Peak Time",
-                            value: state
-                                .useCustomPeakTime ? String(localized: "\(state.insulinPeakTime.formatted()) min")
-                                : String(localized: "Set by Insulin Type"),
-                            accessory: .wheel
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .settingsAnchor("Insulin Peak Time")
-                    if showPeakTime {
-                        SettingsToggleRow("Set by Insulin Type", isOn: Binding(
+                    DisclosureGroup(isExpanded: $showPeakTime) {
+                        Toggle("Set by Insulin Type", isOn: Binding(
                             get: { !state.useCustomPeakTime }, set: { state.useCustomPeakTime = !$0 }
                         ))
                         if state.useCustomPeakTime {
@@ -401,11 +388,22 @@ extension Settings {
                             )
                             Picker("Peak Time", selection: $state.insulinPeakTime) {
                                 ForEach(choices, id: \.self) { Text("\($0.formatted()) min").tag($0) }
+                                if !choices.contains(state.insulinPeakTime) {
+                                    Text("\(state.insulinPeakTime.formatted()) min").tag(state.insulinPeakTime)
+                                }
                             }
                             .pickerStyle(.wheel)
-                            .settingsRowSurface()
+                            .labelsHidden()
                         }
+                    } label: {
+                        SettingsField(
+                            title: "Insulin Peak Time",
+                            value: state.useCustomPeakTime ? String(localized: "\(state.insulinPeakTime.formatted()) min")
+                                : String(localized: "Set by Insulin Type"),
+                            valueColor: Color.tabBar
+                        )
                     }
+                    .settingsAnchor("Insulin Peak Time")
                 }
                 numberGroup(
                     "Duration of Insulin Action",

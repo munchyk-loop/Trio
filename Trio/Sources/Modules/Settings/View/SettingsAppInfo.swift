@@ -101,7 +101,6 @@ extension Settings {
                         kinds: state.logKinds,
                         logExport: state.logExport
                     )
-                    .settingsRowSurface()
                     .settingsAnchor("App Logs")
                     supportLink(
                         "Report a Problem",
@@ -119,8 +118,6 @@ extension Settings {
 
         private func supportLink(_ title: String, footnote: LocalizedStringKey? = nil, url: String) -> some View {
             ReportLinkRow(title: LocalizedStringKey(title), footnote: footnote, url: url)
-                .buttonStyle(.plain)
-                .settingsRowSurface()
                 .settingsAnchor(title)
         }
     }
@@ -131,13 +128,11 @@ extension Settings {
         var body: some View {
             Group {
                 if service.releases.isEmpty {
-                    SettingsPage {
-                        Section {
+                    SettingsScreen("Release Notes") {
+                        SettingsGroup {
                             Text("Release notes are unavailable.")
                         }
-                        .settingsCard()
                     }
-                    .navigationTitle("Release Notes")
                 } else {
                     ReleaseNotesListView(releases: service.releases)
                 }

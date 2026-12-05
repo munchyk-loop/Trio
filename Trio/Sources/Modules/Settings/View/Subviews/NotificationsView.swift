@@ -43,7 +43,7 @@ extension Settings {
                         permission("Time Sensitive", settings.timeSensitiveSetting)
                         permission("Critical Alerts", settings.criticalAlertSetting)
                     } else {
-                        ProgressView().settingsRowSurface()
+                        ProgressView()
                     }
                 }
                 SettingsGroup {
@@ -52,9 +52,8 @@ extension Settings {
                             openURL(url)
                         }
                     } label: {
-                        SettingsField(title: "Open Notification Permissions", accessory: .chevron)
+                        SettingsField(title: "Open Notification Permissions")
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .task(id: scenePhase) {

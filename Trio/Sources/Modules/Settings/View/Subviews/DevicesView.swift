@@ -44,7 +44,6 @@ extension Settings {
                             image: nil
                         )
                     }
-                    .buttonStyle(.plain)
                 }
                 SettingsGroup(
                     title: "CGM Reliability",
@@ -119,7 +118,6 @@ extension Settings {
         @State private var values: SettingsValues
         @State private var pump: PumpDisplayState?
         @AppStorage("settingsPumpConcentrationDraft") private var concentration: Int?
-        @State private var showAutoUnsuspend = false
 
         init(resolver: Resolver) {
             self.resolver = resolver
@@ -136,7 +134,6 @@ extension Settings {
                             image: pump?.image
                         )
                     }
-                    .buttonStyle(.plain)
                 }
                 SettingsGroup(title: "Insulin") {
                     SettingsLinkRow(
@@ -161,15 +158,19 @@ extension Settings {
                         detail: "Trio will automatically un-suspend your pump after a manual 0 U/hr temporary basal rate expires."
                     )
                 ) {
-                    Button { showAutoUnsuspend = true } label: {
+                    NavigationLink {
+                        SettingsScreen("Auto Un-Suspend Pump") {
+                            SettingsGroup {
+                                SettingsToggleRow("Auto Un-Suspend Pump", isOn: values.preference(\.unsuspendIfNoTemp))
+                            }
+                        }
+                    } label: {
                         SettingsField(
                             title: "Auto Un-Suspend Pump",
                             value: values.preferences.unsuspendIfNoTemp
-                                ? String(localized: "Enabled") : String(localized: "Disabled"),
-                            accessory: .chevron
+                                ? String(localized: "Enabled") : String(localized: "Disabled")
                         )
                     }
-                    .buttonStyle(.plain)
                     .settingsAnchor("Auto Un-Suspend Pump")
                 }
             }
@@ -178,14 +179,6 @@ extension Settings {
             }
             .onReceive(resolver.resolve(APSManager.self)!.pumpDisplayState.receive(on: DispatchQueue.main)) {
                 pump = $0
-            }
-            .sheet(isPresented: $showAutoUnsuspend) {
-                SettingsScreen("Auto Un-Suspend Pump", close: { showAutoUnsuspend = false }) {
-                    SettingsGroup {
-                        SettingsToggleRow("Auto Un-Suspend Pump", isOn: values.preference(\.unsuspendIfNoTemp))
-                    }
-                }
-                .presentationDetents([.medium])
             }
         }
     }
@@ -197,22 +190,17 @@ private struct DeviceSettingsCard: View {
     let image: UIImage?
 
     var body: some View {
-        HStack {
-            Text(title).font(.headline)
-            Spacer()
+        Label {
+            Text(title)
+        } icon: {
             if let image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 58, height: 52)
-                    .accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
             } else {
-                Image(systemName: symbol).accessibilityHidden(true)
+                Image(systemName: symbol)
             }
         }
-        .foregroundStyle(SettingsColors.accent)
-        .frame(minHeight: 72)
-        .padding(.horizontal, 18)
-        .settingsRowSurface()
     }
 }

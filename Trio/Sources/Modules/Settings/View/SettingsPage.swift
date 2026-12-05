@@ -15,47 +15,8 @@ struct SettingsPage<Content: View>: View {
             content
         }
         .listStyle(.insetGrouped)
-        .listSectionSpacing(28)
         .scrollContentBackground(.hidden)
         .background(appState.trioBackgroundColor(for: colorScheme))
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct SettingsRow: View {
-    let title: LocalizedStringKey
-    var icon: ImageResource?
-    var value: Text?
-
-    @ScaledMetric(relativeTo: .body) private var iconSize = 28.0
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        HStack(spacing: 14) {
-            if let icon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: min(iconSize, 42), height: min(iconSize, 42))
-                    .accessibilityHidden(true)
-            }
-
-            if let value {
-                let layout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-                layout {
-                    Text(title).foregroundStyle(.primary)
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        Spacer(minLength: 0)
-                    }
-                    value.foregroundStyle(.secondary)
-                }
-            } else {
-                Text(title).foregroundStyle(.primary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

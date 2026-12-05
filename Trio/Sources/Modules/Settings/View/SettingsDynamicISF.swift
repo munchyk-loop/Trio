@@ -123,7 +123,6 @@ extension Settings {
                 }
                 .font(.footnote)
             }
-            .settingsRowSurface()
             .settingsAnchor("Recent / Historical")
         }
     }

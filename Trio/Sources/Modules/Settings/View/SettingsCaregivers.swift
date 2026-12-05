@@ -36,16 +36,14 @@ extension Settings {
                 SettingsGroup(title: "Remote Caregivers", description: "Caregiver changes are saved as drafts.") {
                     ForEach(caregivers) { caregiver in
                         Button { editing = caregiver } label: {
-                            SettingsField(title: caregiver.name, value: caregiver.access.rawValue.localized, accessory: .chevron)
+                            SettingsField(title: caregiver.name, value: caregiver.access.rawValue.localized)
                         }
-                        .buttonStyle(.plain)
                     }
                     Button {
                         editing = CaregiverDraft()
                     } label: {
-                        Text("Add New Caregiver").foregroundStyle(SettingsColors.accent).settingsRowSurface()
+                        Text("Add New Caregiver").foregroundStyle(Color.tabBar)
                     }
-                    .buttonStyle(.plain)
                     .settingsAnchor("Add New Caregiver")
                 }
                 SettingsGroup(
@@ -61,11 +59,9 @@ extension Settings {
                     } label: {
                         SettingsField(
                             title: "Emergency Alert",
-                            value: emergency ? String(localized: "Enabled") : String(localized: "Disabled"),
-                            accessory: .chevron
+                            value: emergency ? String(localized: "Enabled") : String(localized: "Disabled")
                         )
                     }
-                    .buttonStyle(.plain)
                     .settingsAnchor("Emergency Alert")
                 }
             }
@@ -128,7 +124,6 @@ private struct CaregiverEditor: View {
                         .labelStyle(.iconOnly)
                         .frame(minWidth: 44, minHeight: 44)
                     }
-                    .settingsRowSurface()
                     HStack {
                         Button("Delete", role: .destructive) {
                             caregiver.pairingCode = nil
@@ -145,14 +140,11 @@ private struct CaregiverEditor: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .buttonStyle(.borderedProminent)
                     }
-                    .settingsRowSurface()
                 } else {
                     Button("Caregiver Pairing Code", systemImage: "plus.circle") {
                         caregiver.pairingCode = String(UUID().uuidString.prefix(8))
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(SettingsColors.accent)
-                    .settingsRowSurface()
+                    .foregroundStyle(Color.tabBar)
                 }
             }
         }

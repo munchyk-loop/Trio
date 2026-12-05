@@ -1,44 +1,5 @@
 import SwiftUI
 
-enum SettingsColors {
-    static let accent = Color(
-        light: UIColor(red: 0.25, green: 0.28, blue: 0.68, alpha: 1),
-        dark: UIColor(red: 0.52, green: 0.55, blue: 0.99, alpha: 1)
-    )
-    static let card = Color(light: .white, dark: UIColor(red: 0.12, green: 0.16, blue: 0.21, alpha: 1))
-    static let chrome = Color(light: .white, dark: UIColor(red: 0.055, green: 0.15, blue: 0.225, alpha: 1))
-    static let edge = Color(
-        light: UIColor(white: 0, alpha: 0.10),
-        dark: UIColor(red: 0.11, green: 0.27, blue: 0.40, alpha: 1)
-    )
-
-    static let divider = Color(light: UIColor(white: 0, alpha: 0.10), dark: UIColor(white: 1, alpha: 0.13))
-
-    static var background: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Color(
-                    light: UIColor(red: 0.91, green: 0.94, blue: 0.98, alpha: 1),
-                    dark: UIColor(red: 0.042, green: 0.133, blue: 0.206, alpha: 1)
-                ), location: 0.34),
-                .init(color: Color(
-                    light: UIColor(red: 0.97, green: 0.97, blue: 0.99, alpha: 1),
-                    dark: UIColor(red: 0.024, green: 0.067, blue: 0.116, alpha: 1)
-                ), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
-    }
-}
-
-private extension Color {
-    init(light: UIColor, dark: UIColor) {
-        self.init(uiColor: UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light })
-    }
-}
-
 struct SettingsNavigationAction {
     let symbol: String
     let label: LocalizedStringKey
@@ -50,103 +11,65 @@ struct SettingsNavigationAction {
     }
 }
 
+/// Shared navigation and appearance for the native Settings lists.
 struct SettingsScreen<Content: View>: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(SettingsSearchHighlight.self) private var highlight: SettingsSearchHighlight?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let title: String?
+    private let title: String
     private let close: (() -> Void)?
-    private let showsBackButton: Bool
     private let action: SettingsNavigationAction?
+    private let titleMode: NavigationBarItem.TitleDisplayMode
     private let content: Content
 
     init(
-        _ title: String? = nil,
+        _ title: String,
         close: (() -> Void)? = nil,
-        showsBackButton: Bool = true,
         action: SettingsNavigationAction? = nil,
+        titleMode: NavigationBarItem.TitleDisplayMode = .inline,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.close = close
-        self.showsBackButton = showsBackButton
         self.action = action
+        self.titleMode = titleMode
         self.content = content()
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let title {
-                HStack(spacing: 12) {
-                    if showsBackButton {
-                        SettingsCircleButton(
-                            symbol: close == nil ? "chevron.left" : "xmark",
-                            label: close == nil ? "Back" : "Cancel"
-                        ) {
-                            if let close { close() } else { dismiss() }
+        if close != nil {
+            NavigationStack { list }
+                .presentationDetents([.large])
+        } else {
+            list
+        }
+    }
+
+    private var list: some View {
+        SettingsPage { content }
+            .navigationTitle(title.localized)
+            .navigationBarTitleDisplayMode(titleMode)
+            .settingsHighlightScroll()
+            .tint(Color.tabBar)
+            .toolbar {
+                if let close {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", systemImage: "xmark", action: close)
+                    }
+                }
+                if let action {
+                    if action.prominent {
+                        ToolbarItem(placement: .confirmationAction) {
+                            if #available(iOS 26, *) {
+                                Button(action.label, systemImage: action.symbol, role: .confirm, action: action.perform)
+                            } else {
+                                Button(action.label, systemImage: action.symbol, action: action.perform)
+                            }
                         }
                     } else {
-                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-                    }
-                    Text(title.localized)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityAddTraits(.isHeader)
-                    if let action {
-                        SettingsCircleButton(
-                            symbol: action.symbol, label: action.label, prominent: action.prominent, action: action.perform
-                        )
-                    } else {
-                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                        ToolbarItem(placement: .primaryAction) {
+                            Button(action.label, systemImage: action.symbol, action: action.perform)
+                        }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .padding(.bottom, 10)
             }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 28) { content }
-                        .frame(maxWidth: 560)
-                        .padding(.horizontal, 16)
-                        .padding(.top, title == nil ? 8 : 18)
-                        .padding(.bottom, 32)
-                        .frame(maxWidth: .infinity)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .task(id: highlight?.highlightedSetting) {
-                    guard let target = highlight?.highlightedSetting else { return }
-                    try? await Task.sleep(for: .milliseconds(280))
-                    guard !Task.isCancelled else { return }
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.23)) { proxy.scrollTo(target, anchor: .center) }
-                }
-            }
-        }
-        .background(SettingsColors.background)
-        .tint(SettingsColors.accent)
-        .toolbar(.hidden, for: .navigationBar)
-    }
-}
-
-struct SettingsCircleButton: View {
-    let symbol: String
-    let label: LocalizedStringKey
-    var prominent = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .foregroundStyle(prominent ? Color.white : Color.primary)
-                .background(prominent ? SettingsColors.accent : SettingsColors.chrome, in: Circle())
-                .overlay(Circle().strokeBorder(SettingsColors.edge, lineWidth: prominent ? 0 : 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
     }
 }
 
@@ -157,67 +80,43 @@ struct SettingsGroup<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let title {
-                Text(title.localized)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            VStack(spacing: 0.5) { content }
-                .background(SettingsColors.card.overlay(SettingsColors.divider))
-                .clipShape(.rect(cornerRadius: 23))
+        Section {
+            content
+        } header: {
+            if let title { Text(title.localized) }
+        } footer: {
             if let description {
                 SettingsHelpText(description: description, help: help)
-                    .padding(.horizontal, 16)
             }
         }
+        .settingsCard()
     }
 }
 
-struct SettingsHelp: Identifiable {
+struct SettingsHelp {
     let title: String
     let detail: String
-    var id: String { title }
 }
 
-struct SettingsHelpText: View {
+private struct SettingsHelpText: View {
     let description: String
-    var help: SettingsHelp?
-    @State private var selectedHelp: SettingsHelp?
+    let help: SettingsHelp?
+    @State private var showingHelp = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading) {
             Text(description.localized)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             if let help {
-                Button("Learn more") { selectedHelp = help }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(SettingsColors.accent)
-                    .padding(.vertical, 4)
+                Button("Learn more") { showingHelp = true }
+                    .foregroundStyle(Color.tabBar)
+                    .sheet(isPresented: $showingHelp) {
+                        SettingsScreen(help.title, close: { showingHelp = false }) {
+                            Text(help.detail.localized)
+                                .textSelection(.enabled)
+                                .settingsCard()
+                        }
+                    }
             }
-        }
-        .font(.footnote)
-        .sheet(item: $selectedHelp) { selected in
-            SettingsHelpSheet(help: selected)
-                .presentationDetents([.medium, .large])
-        }
-    }
-}
-
-private struct SettingsHelpSheet: View {
-    let help: SettingsHelp
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        SettingsScreen(help.title, close: { dismiss() }) {
-            Text(help.detail.localized)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .textSelection(.enabled)
         }
     }
 }
@@ -227,57 +126,51 @@ struct SettingsNotice: View {
     let help: SettingsHelp?
 
     var body: some View {
-        SettingsHelpText(description: description, help: help)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SettingsColors.accent.opacity(0.11), in: .rect(cornerRadius: 17))
-            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(SettingsColors.accent.opacity(0.75)))
+        Section {
+            SettingsHelpText(description: description, help: help)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .settingsCard()
     }
 }
 
 struct SettingsField: View {
-    enum Accessory {
-        case none
-        case chevron
-        case wheel
-    }
-
     let title: String
     var value: String?
     var icon: ImageResource?
     var symbol: String?
-    var accessory = Accessory.none
-    @Environment(\.dynamicTypeSize) private var typeSize
+    var valueColor: Color = .secondary
+
+    @ScaledMetric(relativeTo: .body) private var iconSize = 28.0
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let icon {
-                Image(icon).resizable().scaledToFit().frame(width: 29, height: 29).accessibilityHidden(true)
-            } else if let symbol {
-                Image(systemName: symbol).frame(width: 24).accessibilityHidden(true)
+        if let value {
+            LabeledContent {
+                Text(value).foregroundStyle(valueColor)
+            } label: {
+                label
             }
-
-            let layout = value != nil && typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(spacing: 10))
-            layout {
-                Text(title.localized)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let value {
-                    Text(value).foregroundStyle(accessory == .wheel ? SettingsColors.accent : .secondary)
-                        .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                }
-            }
-            if accessory != .none {
-                Image(systemName: accessory == .wheel ? "chevron.up.chevron.down" : "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(accessory == .wheel ? SettingsColors.accent : .secondary)
-                    .accessibilityHidden(true)
-            }
+        } else {
+            label
         }
-        .accessibilityElement(children: .combine)
-        .settingsRowSurface()
+    }
+
+    @ViewBuilder private var label: some View {
+        if let icon {
+            Label {
+                Text(title.localized)
+            } icon: {
+                Image(icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: iconSize, height: iconSize)
+            }
+        } else if let symbol {
+            Label(title.localized, systemImage: symbol)
+        } else {
+            Text(title.localized)
+        }
     }
 }
 
@@ -291,9 +184,8 @@ struct SettingsLinkRow: View {
 
     var body: some View {
         NavigationLink(value: destination) {
-            SettingsField(title: title, value: value, icon: icon, symbol: symbol, accessory: .chevron)
+            SettingsField(title: title, value: value, icon: icon, symbol: symbol)
         }
-        .buttonStyle(.plain)
         .settingsAnchor(target ?? title)
     }
 }
@@ -309,8 +201,6 @@ struct SettingsToggleRow: View {
 
     var body: some View {
         Toggle(title.localized, isOn: $isOn)
-            .tint(SettingsColors.accent)
-            .settingsRowSurface()
             .settingsAnchor(title)
     }
 }
@@ -321,50 +211,24 @@ struct SettingsWheelRow<Value: Hashable>: View {
     let choices: [Value]
     let label: (Value) -> String
     var searchTarget: String?
-    @State private var showingWheel = false
+    @State private var expanded = false
 
     var body: some View {
-        Button { showingWheel = true } label: {
-            SettingsField(title: title, value: label(selection), accessory: .wheel)
-        }
-        .buttonStyle(.plain)
-        .settingsAnchor(searchTarget ?? title)
-        .sheet(isPresented: $showingWheel) {
-            SettingsWheelSheet(title: title, selected: selection, choices: choices, label: label) { selection = $0 }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
-    }
-}
-
-private struct SettingsWheelSheet<Value: Hashable>: View {
-    let title: String
-    let choices: [Value]
-    let label: (Value) -> String
-    let save: (Value) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var draft: Value
-
-    init(title: String, selected: Value, choices: [Value], label: @escaping (Value) -> String, save: @escaping (Value) -> Void) {
-        self.title = title
-        self.choices = choices.contains(selected) ? choices : [selected] + choices
-        self.label = label
-        self.save = save
-        _draft = State(initialValue: selected)
-    }
-
-    var body: some View {
-        SettingsScreen(title, close: { dismiss() }, action: .done {
-            save(draft)
-            dismiss()
-        }) {
-            Picker(title.localized, selection: $draft) {
-                ForEach(choices, id: \.self) { option in Text(label(option)).tag(option) }
+        DisclosureGroup(isExpanded: $expanded) {
+            Picker(title.localized, selection: $selection) {
+                ForEach(choices, id: \.self) { option in
+                    Text(label(option)).tag(option)
+                }
+                if !choices.contains(selection) {
+                    Text(label(selection)).tag(selection)
+                }
             }
-            .labelsHidden()
             .pickerStyle(.wheel)
-            .frame(maxWidth: .infinity)
+            .labelsHidden()
+        } label: {
+            SettingsField(title: title, value: label(selection), valueColor: Color.tabBar)
         }
+        .settingsAnchor(searchTarget ?? title)
     }
 }
 
@@ -407,45 +271,12 @@ struct SettingsTextRow: View {
 
     var body: some View {
         TextField(title.localized, text: $value)
-            .settingsRowSurface()
             .settingsAnchor(title)
     }
 }
 
-struct SettingsAnchor: ViewModifier {
-    let title: String
-    @Environment(SettingsSearchHighlight.self) private var highlight: SettingsSearchHighlight?
-
-    func body(content: Content) -> some View {
-        let id = title.localized
-        content
-            .id(id)
-            .overlay {
-                if highlight?.highlightedSetting == id {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(SettingsColors.accent.opacity(0.75), lineWidth: 1.5)
-                        .allowsHitTesting(false)
-                        .task {
-                            try? await Task.sleep(for: .seconds(2))
-                            guard !Task.isCancelled, highlight?.highlightedSetting == id else { return }
-                            highlight?.highlightedSetting = nil
-                        }
-                }
-            }
-    }
-}
-
 extension View {
-    func settingsRowSurface() -> some View {
-        padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(minHeight: 52)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SettingsColors.card)
-            .contentShape(Rectangle())
-    }
-
     func settingsAnchor(_ title: String) -> some View {
-        modifier(SettingsAnchor(title: title))
+        settingsSearchTarget(label: title.localized)
     }
 }

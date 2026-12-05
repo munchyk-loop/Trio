@@ -204,9 +204,8 @@ extension Settings {
                         Button {
                             editing = SettingsAlertProfileDraft()
                         } label: {
-                            SettingsField(title: "Add Profile", symbol: "plus.circle", accessory: .chevron)
+                            SettingsField(title: "Add Profile", symbol: "plus.circle")
                         }
-                        .buttonStyle(.plain)
                     }
                 } else {
                     profileSection("Active Profiles", enabled: true)
@@ -214,101 +213,48 @@ extension Settings {
                 }
             }
             .sheet(item: $editing) { profile in
-                NavigationStack {
-                    AlertProfileEditor(profile: profile, units: units, onSave: upsert) {
-                        var remaining = profiles
-                        remaining.removeAll { $0.id == profile.id }
-                        store(remaining)
-                    }
+                AlertProfileEditor(profile: profile, units: units, onSave: upsert) {
+                    var remaining = profiles
+                    remaining.removeAll { $0.id == profile.id }
+                    store(remaining)
                 }
             }
         }
 
-        @ViewBuilder private func profileSection(_ title: String, enabled: Bool) -> some View {
+        private func profileSection(_ title: String, enabled: Bool) -> some View {
             let matching = profiles.filter { $0.enabled == enabled }
-            if !matching.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(title.localized).font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary).padding(.leading, 16)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(matching) { profile in
-                        profileCard(profile)
-                    }
-                }
-            }
-        }
-
-        private func profileCard(_ profile: SettingsAlertProfileDraft) -> some View {
-            VStack(spacing: 9) {
-                HStack(spacing: 8) {
-                    Button { editing = profile } label: {
-                        HStack {
-                            Text(profile.name)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Toggle(isOn: Binding(get: { profile.enabled }, set: { enabled in
+            return ForEach(matching) { profile in
+                Section {
+                    Toggle(profile.name, isOn: Binding(get: { profile.enabled }, set: { enabled in
                         var updated = profile
                         updated.enabled = enabled
                         upsert(updated)
-                    })) {
-                        Text(profile.name)
-                    }
-                    .labelsHidden()
-                    .accessibilityLabel(Text(profile.name))
-                }
-                .padding(.horizontal, 12)
-                .background(.primary.opacity(0.06), in: .capsule)
-
-                Button {
-                    editing = profile
-                } label: {
-                    VStack(spacing: 0) {
-                        ForEach(SettingsAlertKind.allCases) { kind in
-                            HStack(spacing: 10) {
-                                Text(kind.title.localized).foregroundStyle(.primary)
-                                Spacer()
-                                Text(profile[kind].summary(units: units)).foregroundStyle(.secondary)
+                    }))
+                    Button {
+                        editing = profile
+                    } label: {
+                        VStack(alignment: .leading) {
+                            ForEach(SettingsAlertKind.allCases) { kind in
+                                SettingsField(title: kind.title, value: profile[kind].summary(units: units))
                             }
-                            .padding(.vertical, 8)
                         }
+                        .foregroundStyle(.primary)
                     }
-                    .padding(.horizontal, 12)
-                    .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Edit \(profile.name)"))
-
-                Button {
-                    editing = profile
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(profile.schedule.summary).foregroundStyle(.primary)
-                            Text(profile.schedule.detail).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: profile.schedule.kind == .time ? "clock.fill" : "location.fill")
-                            .foregroundStyle(SettingsColors.accent)
-                            .accessibilityHidden(true)
+                    .accessibilityHint("Opens Edit Profile")
+                    Button {
+                        editing = profile
+                    } label: {
+                        SettingsField(
+                            title: profile.schedule.summary, value: profile.schedule.detail,
+                            symbol: profile.schedule.kind == .time ? "clock" : "location"
+                        )
                     }
-                    .frame(minHeight: 44)
-                    .padding(.horizontal, 12)
-                    .background(.primary.opacity(0.06), in: .rect(cornerRadius: 14))
+                    .accessibilityHint("Opens Edit Profile")
+                } header: {
+                    if profile.id == matching.first?.id { Text(title.localized) }
                 }
-                .buttonStyle(.plain)
+                .settingsCard()
             }
-            .padding(10)
-            .background {
-                RoundedRectangle(cornerRadius: 25)
-                    .fill(profile.enabled ? SettingsColors.accent.opacity(0.20) : SettingsColors.card)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(SettingsColors.edge))
         }
 
         private func upsert(_ value: SettingsAlertProfileDraft) {
@@ -373,9 +319,8 @@ extension Settings {
                 NavigationLink {
                     AlertDeliverySettings(selection: value)
                 } label: {
-                    SettingsField(title: "Delivery", value: value.wrappedValue.title.localized, accessory: .chevron)
+                    SettingsField(title: "Delivery", value: value.wrappedValue.title.localized)
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -413,9 +358,9 @@ private struct AlertProfileEditor: View {
             }
             SettingsGroup(title: "Schedule") {
                 Button { showingSchedule = true } label: {
-                    SettingsField(title: profile.schedule.summary, value: profile.schedule.detail, accessory: .chevron)
+                    SettingsField(title: profile.schedule.summary, value: profile.schedule.detail)
+                        .foregroundStyle(.primary)
                 }
-                .buttonStyle(.plain)
             }
             SettingsGroup(title: "Glucose Alerts") {
                 ForEach([SettingsAlertKind.urgentLow, .low, .high]) { alertRow($0) }
@@ -425,22 +370,16 @@ private struct AlertProfileEditor: View {
             }
 
             if !isNew {
-                Button("Delete Profile", role: .destructive) { confirmDelete = true }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.red)
-                    .padding(12)
-                    .frame(maxWidth: .infinity)
-                    .background(Color.red.opacity(0.13), in: .capsule)
-                    .buttonStyle(.plain)
+                SettingsGroup {
+                    Button("Delete Profile", role: .destructive) { confirmDelete = true }
+                }
             }
         }
         .sheet(isPresented: $showingSchedule) {
             AlertScheduleEditor(schedule: profile.schedule) { profile.schedule = $0 }
         }
         .sheet(item: $selectedAlert) { kind in
-            NavigationStack {
-                GlucoseAlertDraftEditor(kind: kind, alert: profile[kind], units: units) { profile[kind] = $0 }
-            }
+            GlucoseAlertDraftEditor(kind: kind, alert: profile[kind], units: units) { profile[kind] = $0 }
         }
         .confirmationDialog("Delete Profile?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Profile", role: .destructive) {
@@ -452,9 +391,9 @@ private struct AlertProfileEditor: View {
 
     private func alertRow(_ kind: SettingsAlertKind) -> some View {
         Button { selectedAlert = kind } label: {
-            SettingsField(title: kind.title, value: profile[kind].summary(units: units), accessory: .chevron)
+            SettingsField(title: kind.title, value: profile[kind].summary(units: units))
+                .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
     }
 
     private func save() {
@@ -493,8 +432,8 @@ private struct AlertScheduleEditor: View {
             switch draft.kind {
             case .time:
                 SettingsGroup {
-                    DatePicker("Start", selection: $draft.start, displayedComponents: .hourAndMinute).settingsRowSurface()
-                    DatePicker("End", selection: $draft.end, displayedComponents: .hourAndMinute).settingsRowSurface()
+                    DatePicker("Start", selection: $draft.start, displayedComponents: .hourAndMinute)
+                    DatePicker("End", selection: $draft.end, displayedComponents: .hourAndMinute)
                 }
                 SettingsGroup {
                     SettingsWheelRow(
@@ -514,26 +453,22 @@ private struct AlertScheduleEditor: View {
     }
 
     private var weekdays: some View {
-        let symbols = Calendar.current.veryShortWeekdaySymbols
         let names = Calendar.current.weekdaySymbols
-        return HStack(spacing: 4) {
-            ForEach(symbols.indices, id: \.self) { day in
-                let selected = draft.days.contains(day)
-                Button {
-                    if selected { draft.days.remove(day) } else { draft.days.insert(day) }
-                } label: {
-                    Text(symbols[day])
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selected ? SettingsColors.accent.opacity(0.7) : Color.secondary.opacity(0.12), in: Circle())
-                        .contentShape(Rectangle())
+        let labels = Calendar.current.veryShortWeekdaySymbols.enumerated().map { day, symbol in
+            (day: day, symbol: symbol, name: names[day])
+        }
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 33))]) {
+            ForEach(labels, id: \.day) { day in
+                Toggle(isOn: Binding(get: { draft.days.contains(day.day) }, set: { selected in
+                    if selected { draft.days.insert(day.day) } else { draft.days.remove(day.day) }
+                })) {
+                    Text(day.symbol)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(names[day]))
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .toggleStyle(.button)
+                .controlSize(.small)
+                .accessibilityLabel(Text(day.name))
             }
         }
-        .settingsRowSurface()
     }
 }
 
@@ -581,9 +516,8 @@ private struct GlucoseAlertDraftEditor: View {
                         if choice == .timeSensitive, draft.sound == .soundAlways { draft.sound = .matchPhone }
                     }))
                 } label: {
-                    SettingsField(title: "Delivery", value: draft.delivery.title.localized, accessory: .chevron)
+                    SettingsField(title: "Delivery", value: draft.delivery.title.localized)
                 }
-                .buttonStyle(.plain)
                 NavigationLink {
                     AlertSoundSettings(
                         kind: kind,
@@ -592,9 +526,8 @@ private struct GlucoseAlertDraftEditor: View {
                         toneFilename: $draft.toneFilename
                     )
                 } label: {
-                    SettingsField(title: "Sound", value: draft.sound.title.localized, accessory: .chevron)
+                    SettingsField(title: "Sound", value: draft.sound.title.localized)
                 }
-                .buttonStyle(.plain)
             }
             SettingsGroup(
                 description: "How long to wait after the alert is acknowledged before sending another alert.",
@@ -617,14 +550,14 @@ private struct AlertDeliverySettings: View {
     var body: some View {
         SettingsScreen("Delivery") {
             SettingsGroup {
-                ForEach(SettingsAlertDelivery.allCases) { item in
-                    AlertSelectionRow(
-                        title: item.title,
-                        description: item.description,
-                        symbol: item.symbol,
-                        selected: item == selection
-                    ) { selection = item }
+                Picker("Delivery", selection: $selection) {
+                    ForEach(SettingsAlertDelivery.allCases) { item in
+                        AlertOption(title: item.title, description: item.description, symbol: item.symbol)
+                            .tag(item)
+                    }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
         }
     }
@@ -692,19 +625,29 @@ private struct AlertSelectionRow: View {
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(title.localized, systemImage: symbol).foregroundStyle(.primary)
-                    Text(description.localized).font(.footnote).foregroundStyle(.secondary)
-                }
-                Spacer()
+            LabeledContent {
                 if selected {
-                    Image(systemName: "checkmark").foregroundStyle(SettingsColors.accent).accessibilityHidden(true)
+                    Image(systemName: "checkmark").foregroundStyle(Color.tabBar).accessibilityHidden(true)
                 }
+            } label: {
+                AlertOption(title: title, description: description, symbol: symbol)
             }
-            .settingsRowSurface()
         }
-        .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct AlertOption: View {
+    let title: String
+    let description: String
+    let symbol: String
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Label(title.localized, systemImage: symbol)
+            Text(description.localized)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 }

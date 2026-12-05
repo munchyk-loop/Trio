@@ -6,7 +6,6 @@ extension Settings {
         let resolver: Resolver
         @StateObject var state = UserInterfaceSettings.StateModel()
         @AppStorage(MainChartHelper.Config.viewSpanKey) private var viewSpan = MainChartHelper.Config.defaultVisibleSeconds
-        @State private var editingRange = false
 
         var body: some View {
             SettingsScreen("Graph") {
@@ -39,11 +38,15 @@ extension Settings {
                         detail: "This range controls how glucose is displayed. It is separate from your therapy targets."
                     )
                 ) {
-                    Button { editingRange = true } label: {
-                        SettingsField(title: "Range", value: range, accessory: .wheel)
+                    GraphRangeRow(low: state.low, high: state.high, units: state.units) { low, high in
+                        if low > state.high {
+                            state.high = high
+                            state.low = low
+                        } else {
+                            state.low = low
+                            state.high = high
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .settingsAnchor("Range")
                     SettingsToggleRow("Range Grid Lines", isOn: $state.rulerMarks)
                 }
                 SettingsGroup(
@@ -94,22 +97,6 @@ extension Settings {
                 configureView()
                 state.refreshDisplayRange()
             }
-            .sheet(isPresented: $editingRange) {
-                GraphRangeEditor(low: state.low, high: state.high, units: state.units) { low, high in
-                    if low > state.high {
-                        state.high = high
-                        state.low = low
-                    } else {
-                        state.low = low
-                        state.high = high
-                    }
-                }
-                .presentationDetents([.medium, .large])
-            }
-        }
-
-        private var range: String {
-            "\(state.low.formatted(for: state.units)) – \(state.high.formatted(withUnits: state.units))"
         }
 
         private var gridLines: Binding<GridLines> {
@@ -149,44 +136,70 @@ extension Settings {
     }
 }
 
-private struct GraphRangeEditor: View {
+private struct GraphRangeRow: View {
+    let low: Decimal
+    let high: Decimal
     let units: GlucoseUnits
     let commit: (Decimal, Decimal) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var low: Decimal
-    @State private var high: Decimal
 
-    init(low: Decimal, high: Decimal, units: GlucoseUnits, commit: @escaping (Decimal, Decimal) -> Void) {
-        self.units = units
-        self.commit = commit
-        _low = State(initialValue: low)
-        _high = State(initialValue: high)
-    }
+    @State private var expanded = false
+    @State private var draftLow: Decimal = 0
+    @State private var draftHigh: Decimal = 0
 
     var body: some View {
         let provider = PickerSettingsProvider.shared
-        SettingsScreen("Range", close: { dismiss() }, action: .done {
-            commit(low, high)
-            dismiss()
-        }) {
-            HStack(spacing: 0) {
-                wheel("Low", value: $low, choices: provider.generatePickerValues(from: provider.settings.low, units: units))
-                wheel("High", value: $high, choices: provider.generatePickerValues(from: provider.settings.high, units: units))
+        DisclosureGroup(isExpanded: $expanded) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    lowWheel(provider)
+                    highWheel(provider)
+                }
+                VStack {
+                    lowWheel(provider)
+                    highWheel(provider)
+                }
+            }
+            Button("Apply") {
+                commit(draftLow, draftHigh)
+                expanded = false
+            }
+            .disabled(draftLow > draftHigh)
+        } label: {
+            SettingsField(
+                title: "Range",
+                value: "\(low.formatted(for: units)) – \(high.formatted(withUnits: units))",
+                valueColor: Color.tabBar
+            )
+        }
+        .settingsAnchor("Range")
+        .onChange(of: expanded) { _, isExpanded in
+            if isExpanded {
+                draftLow = low
+                draftHigh = high
             }
         }
     }
 
+    private func lowWheel(_ provider: PickerSettingsProvider) -> some View {
+        wheel("Low", value: $draftLow, choices: provider.generatePickerValues(from: provider.settings.low, units: units))
+    }
+
+    private func highWheel(_ provider: PickerSettingsProvider) -> some View {
+        wheel("High", value: $draftHigh, choices: provider.generatePickerValues(from: provider.settings.high, units: units))
+    }
+
     private func wheel(_ title: String, value: Binding<Decimal>, choices: [Decimal]) -> some View {
-        let options = choices.contains(value.wrappedValue) ? choices : [value.wrappedValue] + choices
-        return VStack {
-            Text(title.localized).font(.subheadline).foregroundStyle(.secondary)
+        VStack {
+            Text(title.localized).foregroundStyle(.secondary)
             Picker(title.localized, selection: value) {
-                ForEach(options, id: \.self) { Text($0.formatted(withUnits: units)).tag($0) }
+                ForEach(choices, id: \.self) { Text($0.formatted(withUnits: units)).tag($0) }
+                if !choices.contains(value.wrappedValue) {
+                    Text(value.wrappedValue.formatted(withUnits: units)).tag(value.wrappedValue)
+                }
             }
             .labelsHidden()
             .pickerStyle(.wheel)
         }
-        .frame(maxWidth: .infinity)
     }
 }
 

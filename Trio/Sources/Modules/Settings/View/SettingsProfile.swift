@@ -10,7 +10,7 @@ extension Settings {
         var body: some View {
             SettingsScreen("Profile") {
                 VStack(spacing: 8) {
-                    ProfileAvatar(name: name, size: 92)
+                    ProfileAvatar()
                     if !name.isEmpty {
                         Text(name).font(.title2.bold()).multilineTextAlignment(.center)
                     }
@@ -54,9 +54,8 @@ extension Settings {
                         nameDraft = name
                         editingName = true
                     } label: {
-                        SettingsField(title: "Name", value: name.isEmpty ? nil : name, accessory: .chevron)
+                        SettingsField(title: "Name", value: name.isEmpty ? nil : name)
                     }
-                    .buttonStyle(.plain)
                     .settingsAnchor("Name")
                 }
                 SettingsGroup(
@@ -67,7 +66,6 @@ extension Settings {
                     if unlocked {
                         DatePicker("Date of Birth", selection: birthDate, in: ...Date.now, displayedComponents: .date)
                             .datePickerStyle(.compact)
-                            .settingsRowSurface()
                             .settingsAnchor("Date of Birth")
                         SettingsWheelRow(
                             title: "Height",
@@ -91,9 +89,8 @@ extension Settings {
                                 }
                             }
                         } label: {
-                            SettingsField(title: "Unlock Body Profile", symbol: "lock", accessory: .chevron)
+                            SettingsField(title: "Unlock Body Profile", symbol: "lock")
                         }
-                        .buttonStyle(.plain)
                         .settingsAnchor("Unlock Body Profile")
                     }
                 }
@@ -115,7 +112,6 @@ extension Settings {
                         SettingsTextRow(title: "Name", value: $nameDraft).textContentType(.name)
                     }
                 }
-                .presentationDetents([.medium])
             }
         }
 
@@ -145,9 +141,8 @@ extension Settings {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: {
-                        SettingsField(title: "App Language", value: appLanguage, accessory: .chevron)
+                        SettingsField(title: "App Language", value: appLanguage)
                     }
-                    .buttonStyle(.plain)
                     .accessibilityHint(Text("Opens Trio’s settings in iOS"))
                     .settingsAnchor("App Language")
                 }
@@ -239,9 +234,8 @@ extension Settings {
 
         private func backupButton(_ title: String, action: @escaping () -> Void) -> some View {
             Button(action: action) {
-                Text(title.localized).foregroundStyle(SettingsColors.accent).settingsRowSurface()
+                Text(title.localized).foregroundStyle(Color.tabBar)
             }
-            .buttonStyle(.plain)
             .settingsAnchor(title)
         }
     }
@@ -275,22 +269,10 @@ extension Settings {
 }
 
 struct ProfileAvatar: View {
-    let name: String
-    let size: CGFloat
-
     var body: some View {
-        let initials = name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first)
-        Group {
-            if initials.isEmpty {
-                Image(systemName: "person.fill")
-            } else {
-                Text(String(initials).uppercased())
-            }
-        }
-        .font(.system(size: size * 0.44, weight: .semibold))
-        .foregroundStyle(.purple)
-        .frame(width: size, height: size)
-        .background(Color.purple.opacity(0.2), in: Circle())
-        .accessibilityHidden(true)
+        Image(systemName: "person.crop.circle.fill")
+            .font(.largeTitle)
+            .foregroundStyle(Color.tabBar)
+            .accessibilityHidden(true)
     }
 }
