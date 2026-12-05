@@ -377,33 +377,7 @@ extension Settings {
                         detail: "Use the peak time for your selected insulin type or choose a custom peak time."
                     )
                 ) {
-                    DisclosureGroup(isExpanded: $showPeakTime) {
-                        Toggle("Set by Insulin Type", isOn: Binding(
-                            get: { !state.useCustomPeakTime }, set: { state.useCustomPeakTime = !$0 }
-                        ))
-                        if state.useCustomPeakTime {
-                            let choices = PickerSettingsProvider.shared.generatePickerValues(
-                                from: picker.insulinPeakTime,
-                                units: .mgdL
-                            )
-                            Picker("Peak Time", selection: $state.insulinPeakTime) {
-                                ForEach(choices, id: \.self) { Text("\($0.formatted()) min").tag($0) }
-                                if !choices.contains(state.insulinPeakTime) {
-                                    Text("\(state.insulinPeakTime.formatted()) min").tag(state.insulinPeakTime)
-                                }
-                            }
-                            .pickerStyle(.wheel)
-                            .labelsHidden()
-                        }
-                    } label: {
-                        SettingsField(
-                            title: "Insulin Peak Time",
-                            value: state.useCustomPeakTime ? String(localized: "\(state.insulinPeakTime.formatted()) min")
-                                : String(localized: "Set by Insulin Type"),
-                            valueColor: Color.tabBar
-                        )
-                    }
-                    .settingsAnchor("Insulin Peak Time")
+                    peakTimeRow(picker.insulinPeakTime)
                 }
                 numberGroup(
                     "Duration of Insulin Action",
@@ -449,6 +423,37 @@ extension Settings {
                 values.refresh()
             }
             .onDisappear { if !state.isInitial { state.saveIfChanged() } }
+        }
+
+        private func peakTimeRow(_ setting: PickerSetting) -> some View {
+            SettingsPickerPopover(
+                title: "Insulin Peak Time",
+                value: state.useCustomPeakTime ? String(localized: "\(state.insulinPeakTime.formatted()) min")
+                    : String(localized: "Set by Insulin Type"),
+                isPresented: $showPeakTime
+            ) {
+                VStack {
+                    Toggle("Set by Insulin Type", isOn: Binding(
+                        get: { !state.useCustomPeakTime }, set: { state.useCustomPeakTime = !$0 }
+                    ))
+                        .tint(Color.tabBar)
+                    if state.useCustomPeakTime {
+                        SettingsValuePicker(
+                            title: "Peak Time",
+                            selection: $state.insulinPeakTime,
+                            choices: PickerSettingsProvider.shared.generatePickerValues(from: setting, units: .mgdL)
+                        ) {
+                            String(localized: "\($0.formatted()) min")
+                        }
+                        .pickerStyle(.wheel)
+                        .labelsHidden()
+                        .frame(height: 168)
+                    }
+                }
+                .frame(width: 245)
+                .padding(8)
+            }
+            .settingsAnchor("Insulin Peak Time")
         }
 
         private func numberGroup(

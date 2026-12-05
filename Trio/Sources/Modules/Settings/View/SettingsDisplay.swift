@@ -17,13 +17,13 @@ extension Settings {
                         detail: "Set the preferred time span. Double-tap the graph to cycle through the preset time spans."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "View Span", selection: $viewSpan, choices: MainChartHelper.Config.zoomPresets,
                         label: { String(localized: "\(Int($0 / 3600)) hr") }
                     )
                 }
                 SettingsGroup {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Grid Lines",
                         selection: gridLines,
                         choices: GridLines.allCases,
@@ -56,7 +56,7 @@ extension Settings {
                         detail: "Select how the graph distinguishes readings in and out of the glucose range."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Color Style",
                         selection: $state.glucoseColorScheme,
                         choices: GlucoseColorScheme.allCases,
@@ -70,7 +70,7 @@ extension Settings {
                         detail: "Choose whether to show the forecast as a range or as individual lines."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Forecast Style",
                         selection: $state.forecastDisplayType,
                         choices: ForecastDisplayType.allCases,
@@ -85,7 +85,7 @@ extension Settings {
                         detail: "Boluses below the selected amount remain on the graph without a value label."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Bolus Label Threshold",
                         selection: $state.bolusDisplayThreshold,
                         choices: BolusDisplayThreshold.allCases,
@@ -117,13 +117,13 @@ extension Settings {
         var body: some View {
             SettingsScreen("Statistics Bar") {
                 SettingsGroup {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Display Options",
                         selection: $state.homeStatsPanelFace,
                         choices: HomeStatsPanelFace.allCases,
                         label: \.displayName
                     )
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Time Span",
                         selection: $state.homeStatsPanelRange,
                         choices: HomeStatsPanelRange.allCases,
@@ -148,28 +148,24 @@ private struct GraphRangeRow: View {
 
     var body: some View {
         let provider = PickerSettingsProvider.shared
-        DisclosureGroup(isExpanded: $expanded) {
-            ViewThatFits(in: .horizontal) {
+        SettingsPickerPopover(
+            title: "Range",
+            value: "\(low.formatted(for: units)) – \(high.formatted(withUnits: units))",
+            isPresented: $expanded
+        ) {
+            VStack {
                 HStack {
                     lowWheel(provider)
                     highWheel(provider)
                 }
-                VStack {
-                    lowWheel(provider)
-                    highWheel(provider)
+                Button("Apply") {
+                    commit(draftLow, draftHigh)
+                    expanded = false
                 }
+                .tint(Color.tabBar)
+                .disabled(draftLow > draftHigh)
             }
-            Button("Apply") {
-                commit(draftLow, draftHigh)
-                expanded = false
-            }
-            .disabled(draftLow > draftHigh)
-        } label: {
-            SettingsField(
-                title: "Range",
-                value: "\(low.formatted(for: units)) – \(high.formatted(withUnits: units))",
-                valueColor: Color.tabBar
-            )
+            .frame(width: 264)
         }
         .settingsAnchor("Range")
         .onChange(of: expanded) { _, isExpanded in
@@ -191,14 +187,12 @@ private struct GraphRangeRow: View {
     private func wheel(_ title: String, value: Binding<Decimal>, choices: [Decimal]) -> some View {
         VStack {
             Text(title.localized).foregroundStyle(.secondary)
-            Picker(title.localized, selection: value) {
-                ForEach(choices, id: \.self) { Text($0.formatted(withUnits: units)).tag($0) }
-                if !choices.contains(value.wrappedValue) {
-                    Text(value.wrappedValue.formatted(withUnits: units)).tag(value.wrappedValue)
-                }
+            SettingsValuePicker(title: title, selection: value, choices: choices) {
+                $0.formatted(withUnits: units)
             }
             .labelsHidden()
             .pickerStyle(.wheel)
+            .frame(height: 168)
         }
     }
 }

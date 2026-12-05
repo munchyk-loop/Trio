@@ -76,7 +76,7 @@ extension Settings {
                         SettingsWheelRow(title: "Weight", selection: $weight, choices: [nil] + (5 ... 700).map(Optional.some)) {
                             $0.map { String(localized: "\($0) lbs") } ?? String(localized: "Not Set")
                         }
-                        SettingsWheelRow(title: "Sex", selection: $sex, choices: ["", "Female", "Male", "Intersex"]) {
+                        SettingsMenuRow(title: "Sex", selection: $sex, choices: ["", "Female", "Male", "Intersex"]) {
                             $0.isEmpty ? String(localized: "Not Set") : $0.localized
                         }
                     } else {
@@ -147,13 +147,13 @@ extension Settings {
                     .settingsAnchor("App Language")
                 }
                 SettingsGroup(title: "Units") {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Glucose", selection: Binding(get: { state.units }, set: state.setGlucoseUnits),
                         choices: GlucoseUnits.allCases, label: { $0.rawValue }
                     )
                 }
                 SettingsGroup(title: "Statistics Format") {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "eA1c/GMI",
                         selection: $state.eA1cDisplayUnit,
                         choices: EstimatedA1cDisplayUnit.allCases
@@ -168,7 +168,7 @@ extension Settings {
                         detail: "Choose the preferred bottom threshold for Time in Range statistics."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "TIR Bottom Threshold",
                         selection: $state.timeInRangeType,
                         choices: TimeInRangeType.allCases
@@ -260,7 +260,7 @@ extension Settings {
             SettingsScreen("Configuration") {
                 SettingsGroup(description: "Configuration changes are saved as drafts.") {
                     SettingsToggleRow("Automatic Backup", isOn: $automatic)
-                    SettingsWheelRow(title: "Frequency", selection: $frequency, choices: ["Daily", "Weekly"]) { $0.localized }
+                    SettingsMenuRow(title: "Frequency", selection: $frequency, choices: ["Daily", "Weekly"]) { $0.localized }
                         .disabled(!automatic)
                 }
             }

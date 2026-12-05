@@ -106,7 +106,7 @@ private struct CaregiverEditor: View {
         }) {
             SettingsGroup {
                 SettingsTextRow(title: "Name", value: $caregiver.name)
-                SettingsWheelRow(title: "Access", selection: $caregiver.access, choices: CaregiverAccess.allCases) {
+                SettingsMenuRow(title: "Access", selection: $caregiver.access, choices: CaregiverAccess.allCases) {
                     $0.rawValue.localized
                 }
             }

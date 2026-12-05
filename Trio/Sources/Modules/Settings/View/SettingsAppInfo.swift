@@ -40,13 +40,16 @@ extension Settings {
         @State private var versionInfo = VersionInfo()
 
         var body: some View {
-            SettingsScreen("About", action: SettingsNavigationAction(symbol: "doc.on.doc", label: "Copy version information") {
-                UIPasteboard.general.string =
-                    "Trio v\(versionInfo.version) (\(versionInfo.build)) \(versionInfo.buildDetails.branchAndSha)"
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            }) {
+            SettingsScreen("About") {
                 SettingsGroup(title: "Trio") {
                     SettingsField(title: "Version", value: versionInfo.version)
+                        .contextMenu {
+                            Button("Copy version information", systemImage: "doc.on.doc") {
+                                UIPasteboard.general.string =
+                                    "Trio v\(versionInfo.version) (\(versionInfo.build)) \(versionInfo.buildDetails.branchAndSha)"
+                                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            }
+                        }
                     SettingsField(title: "Branch", value: versionInfo.buildDetails.trioBranch)
                     SettingsField(title: "Build", value: versionInfo.buildDetails.trioCommitSHA)
                 }
@@ -77,8 +80,19 @@ extension Settings {
         }
 
         private func versionRow(_ title: String, version: String?, hasUpdate: Bool) -> some View {
-            SettingsField(title: title, value: version)
-                .accessibilityHint(hasUpdate ? Text("Update available") : Text(""))
+            LabeledContent {
+                if let version {
+                    HStack(spacing: 5) {
+                        Text(version)
+                        Image(systemName: hasUpdate ? "arrow.up.circle.fill" : "checkmark.circle.fill")
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(hasUpdate ? Color.orange : .loopGreen)
+                    .accessibilityHint(hasUpdate ? Text("Update available") : Text(""))
+                }
+            } label: {
+                Text(title.localized)
+            }
         }
     }
 
@@ -95,18 +109,22 @@ extension Settings {
                 }
 
                 SettingsGroup(title: "Troubleshooting & Concerns") {
-                    LogShareRow(
-                        title: "App Logs",
-                        footnote: "Save the file or send it to someone helping you on Discord or Facebook. Contains glucose, insulin and carbs; passwords and serial numbers are removed.",
-                        kinds: state.logKinds,
-                        logExport: state.logExport
-                    )
+                    NavigationLink {
+                        SettingsScreen("App Logs") {
+                            SettingsGroup {
+                                LogShareRow(
+                                    title: "App Logs",
+                                    footnote: "Save the file or send it to someone helping you on Discord or Facebook. Contains glucose, insulin and carbs; passwords and serial numbers are removed.",
+                                    kinds: state.logKinds,
+                                    logExport: state.logExport
+                                )
+                            }
+                        }
+                    } label: {
+                        Text("App Logs")
+                    }
                     .settingsAnchor("App Logs")
-                    supportLink(
-                        "Report a Problem",
-                        footnote: "Public. Only for bugs you can describe without personal or health data.",
-                        url: "https://github.com/nightscout/Trio/issues/new/choose"
-                    )
+                    supportLink("Report a Problem", url: "https://github.com/nightscout/Trio/issues/new/choose")
                 }
 
                 SettingsGroup(title: "Analytics") {
@@ -116,8 +134,9 @@ extension Settings {
             .onAppear(perform: configureView)
         }
 
-        private func supportLink(_ title: String, footnote: LocalizedStringKey? = nil, url: String) -> some View {
-            ReportLinkRow(title: LocalizedStringKey(title), footnote: footnote, url: url)
+        private func supportLink(_ title: String, url: String) -> some View {
+            SwiftUI.Link(title.localized, destination: URL(string: url)!)
+                .tint(Color.tabBar)
                 .settingsAnchor(title)
         }
     }

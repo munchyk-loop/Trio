@@ -140,7 +140,7 @@ extension Settings {
                         title: "Type", destination: .pumpConfig,
                         value: resolver.resolve(APSManager.self)?.pumpManager?.status.insulinType?.brandName
                     )
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Concentration",
                         selection: Binding(get: {
                             concentration ?? NSDecimalNumber(decimal: values.settings.insulinConcentration * 100).intValue

@@ -10,7 +10,7 @@ struct FeatureSettingsView: BaseView {
         SettingsScreen("Customize") {
             SettingsGroup(title: "App") {
                 SettingsLinkRow(title: "Icon", destination: .iconConfig)
-                SettingsWheelRow(
+                SettingsMenuRow(
                     title: "Appearance",
                     selection: $appearance,
                     choices: ColorSchemeOption.allCases,

@@ -11,6 +11,32 @@ struct SettingsNavigationAction {
     }
 }
 
+struct SettingsToolbarButton: View {
+    let action: SettingsNavigationAction
+
+    var body: some View {
+        if action.prominent {
+            if #available(iOS 26, *) {
+                Button(role: .confirm, action: action.perform) { icon }
+                    .tint(Color.tabBar)
+            } else {
+                Button(action: action.perform) { icon }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.tabBar)
+            }
+        } else {
+            Button(action: action.perform) { icon }
+                .tint(.primary)
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: action.symbol)
+            .foregroundStyle(action.prominent ? .white : .primary)
+            .accessibilityLabel(action.label)
+    }
+}
+
 /// Shared navigation and appearance for the native Settings lists.
 struct SettingsScreen<Content: View>: View {
     private let title: String
@@ -47,25 +73,21 @@ struct SettingsScreen<Content: View>: View {
             .navigationTitle(title.localized)
             .navigationBarTitleDisplayMode(titleMode)
             .settingsHighlightScroll()
-            .tint(Color.tabBar)
+            .tint(.primary)
             .toolbar {
                 if let close {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", systemImage: "xmark", action: close)
+                        SettingsToolbarButton(action: .init(symbol: "xmark", label: "Cancel", perform: close))
                     }
                 }
                 if let action {
                     if action.prominent {
                         ToolbarItem(placement: .confirmationAction) {
-                            if #available(iOS 26, *) {
-                                Button(action.label, systemImage: action.symbol, role: .confirm, action: action.perform)
-                            } else {
-                                Button(action.label, systemImage: action.symbol, action: action.perform)
-                            }
+                            SettingsToolbarButton(action: action)
                         }
                     } else {
                         ToolbarItem(placement: .primaryAction) {
-                            Button(action.label, systemImage: action.symbol, action: action.perform)
+                            SettingsToolbarButton(action: action)
                         }
                     }
                 }
@@ -83,7 +105,7 @@ struct SettingsGroup<Content: View>: View {
         Section {
             content
         } header: {
-            if let title { Text(title.localized) }
+            if let title { Text(title.localized).textCase(nil) }
         } footer: {
             if let description {
                 SettingsHelpText(description: description, help: help)
@@ -102,22 +124,36 @@ private struct SettingsHelpText: View {
     let description: String
     let help: SettingsHelp?
     @State private var showingHelp = false
+    private static let helpURL = URL(string: "trio-settings-help://learn-more")!
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(description.localized)
-            if let help {
-                Button("Learn more") { showingHelp = true }
-                    .foregroundStyle(Color.tabBar)
-                    .sheet(isPresented: $showingHelp) {
-                        SettingsScreen(help.title, close: { showingHelp = false }) {
-                            Text(help.detail.localized)
-                                .textSelection(.enabled)
-                                .settingsCard()
-                        }
+        Text(footer)
+            .tint(Color.tabBar)
+            .environment(\.openURL, OpenURLAction { url in
+                guard url == Self.helpURL else { return .systemAction }
+                showingHelp = true
+                return .handled
+            })
+            .sheet(isPresented: $showingHelp) {
+                if let help {
+                    SettingsScreen(help.title, close: { showingHelp = false }) {
+                        Text(help.detail.localized)
+                            .textSelection(.enabled)
+                            .settingsCard()
                     }
+                }
             }
+    }
+
+    private var footer: AttributedString {
+        var text = AttributedString(description.localized)
+        if help != nil {
+            var link = AttributedString(String(localized: "Learn more"))
+            link.link = Self.helpURL
+            link.foregroundColor = Color.tabBar
+            text += AttributedString(" ") + link
         }
+        return text
     }
 }
 
@@ -126,12 +162,16 @@ struct SettingsNotice: View {
     let help: SettingsHelp?
 
     var body: some View {
+        let outline = RoundedRectangle(cornerRadius: 24)
         Section {
             SettingsHelpText(description: description, help: help)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        .settingsCard()
+        .listRowBackground(
+            outline.fill(Color.tabBar.opacity(0.12))
+                .overlay { outline.strokeBorder(Color.tabBar.opacity(0.65)) }
+        )
     }
 }
 
@@ -201,6 +241,7 @@ struct SettingsToggleRow: View {
 
     var body: some View {
         Toggle(title.localized, isOn: $isOn)
+            .tint(Color.tabBar)
             .settingsAnchor(title)
     }
 }
@@ -211,24 +252,91 @@ struct SettingsWheelRow<Value: Hashable>: View {
     let choices: [Value]
     let label: (Value) -> String
     var searchTarget: String?
-    @State private var expanded = false
+    @State private var isPresented = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            Picker(title.localized, selection: $selection) {
-                ForEach(choices, id: \.self) { option in
-                    Text(label(option)).tag(option)
-                }
-                if !choices.contains(selection) {
-                    Text(label(selection)).tag(selection)
-                }
-            }
-            .pickerStyle(.wheel)
-            .labelsHidden()
-        } label: {
-            SettingsField(title: title, value: label(selection), valueColor: Color.tabBar)
+        SettingsPickerPopover(title: title, value: label(selection), isPresented: $isPresented) {
+            SettingsValuePicker(title: title, selection: $selection, choices: choices, label: label)
+                .pickerStyle(.wheel)
+                .labelsHidden()
+                .frame(width: 185, height: 168)
         }
         .settingsAnchor(searchTarget ?? title)
+    }
+}
+
+struct SettingsMenuRow<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let choices: [Value]
+    let label: (Value) -> String
+    var searchTarget: String?
+
+    var body: some View {
+        Menu {
+            SettingsValuePicker(title: title, selection: $selection, choices: choices, label: label)
+        } label: {
+            LabeledContent {
+                HStack(spacing: 5) {
+                    Text(label(selection))
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color.tabBar)
+            } label: {
+                Text(title.localized).foregroundStyle(.primary)
+            }
+            .contentShape(.rect)
+        }
+        .menuIndicator(.hidden)
+        .settingsAnchor(searchTarget ?? title)
+    }
+}
+
+struct SettingsPickerPopover<Content: View>: View {
+    let title: String
+    let value: String
+    @Binding var isPresented: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            LabeledContent {
+                Text(value)
+                    .foregroundStyle(Color.tabBar)
+                    .popover(isPresented: $isPresented) {
+                        content
+                            .padding(8)
+                            .presentationCompactAdaptation(.none)
+                    }
+            } label: {
+                Text(title.localized).foregroundStyle(.primary)
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(title.localized)
+        .accessibilityValue(value)
+    }
+}
+
+struct SettingsValuePicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let choices: [Value]
+    let label: (Value) -> String
+
+    var body: some View {
+        Picker(title.localized, selection: $selection) {
+            ForEach(choices, id: \.self) { option in
+                Text(label(option)).tag(option)
+            }
+            if !choices.contains(selection) {
+                Text(label(selection)).tag(selection)
+            }
+        }
     }
 }
 

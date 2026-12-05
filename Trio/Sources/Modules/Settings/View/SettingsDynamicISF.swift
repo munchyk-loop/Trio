@@ -24,7 +24,7 @@ extension Settings {
                         detail: "Logarithmic and Sigmoid adjust insulin sensitivity using different curves."
                     )
                 ) {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Adjustment Method",
                         selection: $state.dynamicSensitivityType,
                         choices: DynamicSettings.DynamicSensitivityType.allCases,
@@ -76,7 +76,7 @@ extension Settings {
                             detail: "TDD uses the weighted total daily dose to calculate basal adjustments."
                         )
                     ) {
-                        SettingsWheelRow(
+                        SettingsMenuRow(
                             title: "Adjustment Method",
                             selection: $state.tddAdjBasal,
                             choices: [false, true],

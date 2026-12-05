@@ -61,6 +61,14 @@ private enum SettingsAlertDelivery: String, CaseIterable, Codable, Identifiable 
         }
     }
 
+    var color: Color {
+        switch self {
+        case .timeSensitive: return .loopYellow
+        case .critical: return .loopRed
+        case .alarm: return .orange
+        }
+    }
+
     var description: String {
         switch self {
         case .timeSensitive:
@@ -230,6 +238,7 @@ extension Settings {
                         updated.enabled = enabled
                         upsert(updated)
                     }))
+                        .tint(Color.tabBar)
                     Button {
                         editing = profile
                     } label: {
@@ -428,6 +437,7 @@ private struct AlertScheduleEditor: View {
                 Text("Location").tag(SettingsAlertSchedule.Kind.location)
             }
             .pickerStyle(.segmented)
+            .tint(Color.tabBar)
 
             switch draft.kind {
             case .time:
@@ -436,7 +446,7 @@ private struct AlertScheduleEditor: View {
                     DatePicker("End", selection: $draft.end, displayedComponents: .hourAndMinute)
                 }
                 SettingsGroup {
-                    SettingsWheelRow(
+                    SettingsMenuRow(
                         title: "Repeat",
                         selection: $draft.recurrence,
                         choices: SettingsAlertSchedule.Repeat.allCases,
@@ -465,6 +475,7 @@ private struct AlertScheduleEditor: View {
                     Text(day.symbol)
                 }
                 .toggleStyle(.button)
+                .tint(Color.tabBar)
                 .controlSize(.small)
                 .accessibilityLabel(Text(day.name))
             }
@@ -550,14 +561,15 @@ private struct AlertDeliverySettings: View {
     var body: some View {
         SettingsScreen("Delivery") {
             SettingsGroup {
-                Picker("Delivery", selection: $selection) {
-                    ForEach(SettingsAlertDelivery.allCases) { item in
-                        AlertOption(title: item.title, description: item.description, symbol: item.symbol)
-                            .tag(item)
-                    }
+                ForEach(SettingsAlertDelivery.allCases) { item in
+                    AlertSelectionRow(
+                        title: item.title,
+                        description: item.description,
+                        symbol: item.symbol,
+                        iconColor: item.color,
+                        selected: item == selection
+                    ) { selection = item }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
             }
         }
     }
@@ -571,12 +583,10 @@ private struct AlertSoundSettings: View {
 
     var body: some View {
         SettingsScreen("Sound or Vibrate") {
-            if delivery == .timeSensitive {
-                SettingsNotice(
-                    description: "“Sound Always” is not available for Time Sensitive alerts as they cannot override Silent mode.",
-                    help: nil
-                )
-            }
+            SettingsNotice(
+                description: "“Sound Always” is not available for Time Sensitive alerts as they cannot override Silent mode.",
+                help: .init(title: "Time Sensitive", detail: SettingsAlertDelivery.timeSensitive.description)
+            )
             SettingsGroup {
                 ForEach(SettingsAlertSound.allCases) { item in
                     AlertSelectionRow(
@@ -590,16 +600,30 @@ private struct AlertSoundSettings: View {
             }
             if sound != .vibrateAlways {
                 SettingsGroup {
-                    SettingsWheelRow(
-                        title: "Sound",
-                        selection: $toneFilename,
-                        choices: [nil] + toneFilenames.map(Optional.some)
-                    ) {
-                        $0.map(AlarmSoundCatalog.displayName(for:)) ?? String(localized: "Default")
+                    NavigationLink {
+                        SettingsScreen("Sound") {
+                            SettingsGroup {
+                                SettingsValuePicker(
+                                    title: "Sound",
+                                    selection: $toneFilename,
+                                    choices: [nil] + toneFilenames.map(Optional.some),
+                                    label: toneName
+                                )
+                                .pickerStyle(.inline)
+                                .labelsHidden()
+                                .tint(Color.tabBar)
+                            }
+                        }
+                    } label: {
+                        SettingsField(title: "Sound", value: toneName(toneFilename))
                     }
                 }
             }
         }
+    }
+
+    private func toneName(_ filename: String?) -> String {
+        filename.map(AlarmSoundCatalog.displayName(for:)) ?? String(localized: "Default")
     }
 
     private var toneFilenames: [String] {
@@ -620,34 +644,41 @@ private struct AlertSelectionRow: View {
     let title: String
     let description: String
     let symbol: String
+    var iconColor: Color = .primary
     let selected: Bool
     let select: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .body) private var checkmarkWidth = 20.0
+
     var body: some View {
         Button(action: select) {
-            LabeledContent {
-                if selected {
-                    Image(systemName: "checkmark").foregroundStyle(Color.tabBar).accessibilityHidden(true)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label {
+                        Text(title.localized)
+                    } icon: {
+                        Image(systemName: symbol)
+                            .foregroundStyle(iconColor)
+                    }
+                    Text(description.localized)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } label: {
-                AlertOption(title: title, description: description, symbol: symbol)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "checkmark")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.tabBar)
+                    .frame(width: checkmarkWidth, alignment: .trailing)
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(true)
             }
+            .foregroundStyle(.primary)
+            .opacity(isEnabled ? 1 : 0.55)
+            .contentShape(.rect)
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-private struct AlertOption: View {
-    let title: String
-    let description: String
-    let symbol: String
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            Label(title.localized, systemImage: symbol)
-            Text(description.localized)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
     }
 }
