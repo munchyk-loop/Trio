@@ -2,19 +2,14 @@ import SwiftUI
 
 struct AlgorithmSettings: View {
     var body: some View {
-        SettingsPage {
-            Section {
-                NavigationLink("Dynamic ISF", value: Screen.dynamicISF)
-                NavigationLink("Bolus Delivery", value: Screen.settingsBolusDelivery)
+        SettingsScreen("Algorithm") {
+            SettingsGroup {
+                SettingsLinkRow(title: "Dynamic ISF", destination: .settingsDynamicISF)
+                SettingsLinkRow(title: "Bolus Delivery", destination: .settingsBolusDelivery)
             }
-            .settingsCard()
-
-            Section {
-                NavigationLink("Advanced", value: Screen.settingsAlgorithmAdvanced)
+            SettingsGroup {
+                SettingsLinkRow(title: "Advanced", destination: .settingsAlgorithmAdvanced)
             }
-            .settingsCard()
-
         }
-        .navigationTitle("Algorithm")
     }
 }

@@ -3,22 +3,18 @@ import SwiftUI
 
 struct ServicesView: View {
     var body: some View {
-        SettingsPage {
-            Section {
+        SettingsScreen("Services") {
+            SettingsGroup {
                 if HKHealthStore.isHealthDataAvailable() {
-                    NavigationLink("Apple Health", value: Screen.healthkit)
+                    SettingsLinkRow(title: "Apple Health", destination: .healthkit, symbol: "heart.fill")
                 }
-                NavigationLink("Nightscout", value: Screen.nighscoutConfig)
-                NavigationLink("Tidepool", value: Screen.tidepoolConfig)
-                SettingsUpcomingRow("Glooko")
+                SettingsLinkRow(title: "Nightscout", destination: .nighscoutConfig, symbol: "network")
+                SettingsLinkRow(title: "Tidepool", destination: .tidepoolConfig, symbol: "water.waves")
+                SettingsLinkRow(title: "Glooko", destination: .settingsComingSoon("Glooko"), symbol: "drop")
             }
-            .settingsCard()
-
-            Section {
-                NavigationLink("Shortcuts", value: Screen.shortcutsConfig)
+            SettingsGroup {
+                SettingsLinkRow(title: "Shortcuts", destination: .shortcutsConfig, symbol: "square.stack.3d.up")
             }
-            .settingsCard()
         }
-        .navigationTitle("Services")
     }
 }

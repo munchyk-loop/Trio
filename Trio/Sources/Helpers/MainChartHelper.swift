@@ -45,6 +45,7 @@ enum MainChartHelper {
         static let chartHistorySeconds: TimeInterval = 72 * 3600
         /// Backfill triggers when the visible leading edge gets this close
         /// Visible x-axis window seeded on first launch of the chart (matches the old 6 h default).
+        static let viewSpanKey = "homeChartViewSpanSeconds"
         static let defaultVisibleSeconds: TimeInterval = 6 * 3600
         /// Tightest pinch-in zoom.
         static let minVisibleSeconds: TimeInterval = 1 * 3600

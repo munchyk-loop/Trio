@@ -3,50 +3,50 @@ import SwiftUI
 extension Settings {
     struct LoopModeControl: View {
         let mode: DosingMode
-        let canChangeMode: Bool
-        let select: (DosingMode) -> Void
-
-        @State private var showMenu = false
-        @State private var showInfo = false
-        @State private var presentInfoAfterMenu = false
+        let open: () -> Void
 
         var body: some View {
-            Button {
-                showMenu = true
-            } label: {
-                Label {
+            Button(action: open) {
+                HStack(spacing: 8) {
+                    LoopModeGlyph(mode: mode, tint: mode.settingsColor).frame(width: 21, height: 21)
                     Text(mode.settingsShortName)
-                } icon: {
-                    Image(systemName: mode.settingsSymbol)
-                        .foregroundStyle(mode.settingsColor)
                 }
-                .accessibilityLabel(Text("Loop Mode"))
-                .accessibilityValue(Text(mode.settingsName))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 15)
+                .frame(minHeight: 44)
+                .background(SettingsColors.chrome, in: Capsule())
+                .overlay(Capsule().strokeBorder(SettingsColors.edge))
             }
-            .popover(isPresented: $showMenu, arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 12) {
-                    LoopModeOptions(selection: mode, canChangeMode: canChangeMode) { choice in
-                        select(choice)
-                        showMenu = false
-                    }
-                    Divider()
-                    Button("More Info", systemImage: "info.circle") {
-                        presentInfoAfterMenu = true
-                        showMenu = false
-                    }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Loop Mode")
+            .accessibilityValue(mode.settingsName)
+        }
+    }
+
+    struct LoopModeMenu: View {
+        let mode: DosingMode
+        let canChangeMode: Bool
+        let select: (DosingMode) -> Void
+        let moreInfo: () -> Void
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 11) {
+                LoopModeOptions(selection: mode, fullLabels: false, canChangeMode: canChangeMode, select: select)
+                Divider().padding(.horizontal, 9)
+                Button(action: moreInfo) {
+                    Label("More Info", systemImage: "info.circle")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-                .padding()
-                .presentationCompactAdaptation(.popover)
-                .onDisappear {
-                    if presentInfoAfterMenu {
-                        presentInfoAfterMenu = false
-                        showInfo = true
-                    }
-                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
             }
-            .sheet(isPresented: $showInfo) {
-                LoopModeInfoView(mode: mode, canChangeMode: canChangeMode, select: select)
-            }
+            .padding(10)
+            .frame(idealWidth: 244)
+            .fixedSize(horizontal: true, vertical: false)
+            .background(SettingsColors.chrome, in: .rect(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(SettingsColors.edge))
+            .shadow(color: Color.black.opacity(0.24), radius: 18, y: 9)
         }
     }
 
@@ -59,90 +59,105 @@ extension Settings {
         @State private var pending: DosingMode?
 
         var body: some View {
-            NavigationStack {
-                SettingsPage {
-                    Section {
-                        LoopModeOptions(selection: pending ?? mode, canChangeMode: canChangeMode) {
-                            pending = $0
-                        }
-                        if !canChangeMode {
-                            Text("Add a CGM and pump to enable automated insulin delivery")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .settingsCard()
+            SettingsScreen("Loop Mode", close: { dismiss() }, action: .done {
+                if let pending, canChangeMode { select(pending) }
+                dismiss()
+            }) {
+                LoopModeOptions(selection: pending ?? mode, fullLabels: true, canChangeMode: canChangeMode) {
+                    pending = $0
+                }
+                .padding(10)
+                .background(SettingsColors.chrome, in: .rect(cornerRadius: 26))
+                .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(SettingsColors.edge))
 
-                    Section {
-                        Text(
-                            "Trio analyzes your glucose every 5 minutes to determine how insulin delivery should adjust in each moment. Choose which adjustments Trio can make automatically. All Loop Modes require an active CGM and insulin pump."
-                        )
-                    } header: {
-                        Text("Loop Modes").textCase(nil)
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Loop Modes").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text(
+                        "Trio analyzes your glucose every 5 minutes to determine how insulin delivery should adjust in each moment. Choose which adjustments Trio can make automatically. All Loop Modes require an active CGM and insulin pump."
+                    )
+                    if !canChangeMode {
+                        Text("Add a CGM and pump to enable automated insulin delivery")
                     }
-                    .settingsCard()
-
                     ForEach(DosingMode.settingsOptions) { choice in
-                        Section {
-                            Text(choice.settingsDescription)
-                        } header: {
-                            Label(choice.settingsName, systemImage: choice.settingsSymbol).textCase(nil)
+                        Divider()
+                        HStack(spacing: 9) {
+                            LoopModeGlyph(mode: choice, tint: choice.settingsColor).frame(width: 17, height: 17)
+                            Text(choice.settingsName).font(.headline)
                         }
-                        .settingsCard()
+                        Text(choice.settingsDescription)
                     }
                 }
-                .navigationTitle("Loop Mode")
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            if let pending, canChangeMode {
-                                select(pending)
-                            }
-                            dismiss()
-                        } label: {
-                            Image(systemName: "checkmark")
-                        }
-                        .accessibilityLabel(Text("Done"))
-                    }
-                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 14)
+                .padding(.top, 22)
             }
         }
     }
 }
 
+private struct LoopModeGlyph: View {
+    let mode: DosingMode
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let line = proxy.size.width * 0.18
+            switch mode {
+            case .open:
+                Circle().trim(from: 0.14, to: 0.86)
+                    .stroke(tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(line / 2)
+            case .lowGlucoseSuspend:
+                Circle().strokeBorder(tint, style: StrokeStyle(lineWidth: line, dash: [line * 1.48, line * 0.75]))
+            default:
+                Circle().strokeBorder(tint, lineWidth: line)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct LoopModeOptions: View {
     let selection: DosingMode
+    let fullLabels: Bool
     let canChangeMode: Bool
     let select: (DosingMode) -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
-            : AnyLayout(HStackLayout(spacing: 6))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 5)) : AnyLayout(HStackLayout(spacing: 4))
         layout {
-            ForEach(DosingMode.settingsOptions) { choice in
+            ForEach(DosingMode.settingsOptions) { mode in
+                let selected = mode == selection
+                let tint = selected ? mode.settingsColor : Color.primary
                 Button {
-                    select(choice)
+                    select(mode)
                 } label: {
-                    VStack(spacing: 6) {
-                        Image(systemName: choice.settingsSymbol)
-                            .font(.title2)
-                            .accessibilityHidden(true)
-                        Text(choice.settingsShortName)
-                            .font(.subheadline)
+                    VStack(spacing: fullLabels ? 12 : 5) {
+                        LoopModeGlyph(mode: mode, tint: tint)
+                            .frame(width: fullLabels ? 37 : 20, height: fullLabels ? 37 : 20)
+                        Text(fullLabels ? mode.settingsName : mode.settingsShortName)
+                            .font(fullLabels ? .subheadline.weight(.semibold) : .caption.weight(.medium))
+                            .multilineTextAlignment(.center)
                     }
-                    .padding(8)
-                    .frame(minWidth: 62, minHeight: 44)
-                    .foregroundStyle(choice == selection ? choice.settingsColor : .primary)
-                    .background(
-                        choice == selection ? choice.settingsColor.opacity(0.16) : .clear,
-                        in: RoundedRectangle(cornerRadius: 12)
+                    .foregroundStyle(tint)
+                    .padding(fullLabels ? 12 : 8)
+                    .frame(
+                        minWidth: fullLabels ? 0 : 64,
+                        maxWidth: fullLabels ? .infinity : nil,
+                        minHeight: fullLabels ? 113 : 55
                     )
+                    .background(tint.opacity(selected ? 0.13 : 0), in: .rect(cornerRadius: fullLabels ? 16 : 12))
+                    .overlay {
+                        if selected {
+                            RoundedRectangle(cornerRadius: fullLabels ? 16 : 12).strokeBorder(tint.opacity(0.6))
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(choice.settingsName))
-                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+                .accessibilityAddTraits(selected ? .isSelected : [])
                 .disabled(!canChangeMode)
             }
         }
@@ -165,18 +180,10 @@ private extension DosingMode {
         }
     }
 
-    var settingsSymbol: String {
-        switch self {
-        case .closed: return "circle"
-        case .open: return "circle.dotted"
-        case .lowGlucoseSuspend: return "circle.dashed"
-        case .basalTesting: return icon
-        }
-    }
-
     var settingsColor: Color {
         switch self {
-        case .closed, .lowGlucoseSuspend: return .green
+        case .closed,
+             .lowGlucoseSuspend: return .green
         case .open: return .red
         case .basalTesting: return .orange
         }
@@ -185,7 +192,9 @@ private extension DosingMode {
     var settingsDescription: String {
         switch self {
         case .closed:
-            return String(localized: "Full Automation: Trio will reduce or pause basal delivery to help prevent low glucose and increase insulin delivery to correct high glucose.")
+            return String(
+                localized: "Full Automation: Trio will reduce or pause basal delivery to help prevent low glucose and increase insulin delivery to correct high glucose."
+            )
         case .lowGlucoseSuspend:
             return String(localized: """
             Safety-Only Automation: Trio will reduce or pause basal delivery to help prevent low glucose. Trio won’t increase insulin delivery to correct high glucose.

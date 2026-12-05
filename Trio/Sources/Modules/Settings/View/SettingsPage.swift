@@ -59,34 +59,13 @@ struct SettingsRow: View {
     }
 }
 
-struct SettingsUpcomingRow: View {
-    let title: String
-
-    init(_ title: String.LocalizationValue) {
-        self.title = String(localized: title)
-    }
-
-    var body: some View {
-        NavigationLink {
-            SettingsComingSoonView(title: title)
-        } label: {
-            Text(title)
-        }
-        .settingsSearchTarget(label: title)
-    }
-}
-
 struct SettingsComingSoonView: View {
     let title: String
 
     var body: some View {
-        SettingsPage {
-            Section {
-                Text("Coming Soon")
-            }
-            .settingsCard()
+        SettingsScreen(title) {
+            Text("Coming Soon").frame(maxWidth: .infinity)
         }
-        .navigationTitle(title)
     }
 }
 

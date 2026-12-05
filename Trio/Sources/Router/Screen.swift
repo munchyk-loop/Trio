@@ -9,10 +9,19 @@ enum Screen: Identifiable, Hashable {
     case settingsPersonalInformation
     case settingsLanguageUnits
     case settingsBackupRestore
+    case settingsBackupList
+    case settingsBackupConfiguration
+    case settingsCGM
+    case settingsCGMConnection
+    case settingsPump
+    case settingsCarbSensitivity
     case settingsSafetyLimits
+    case settingsLimit(SettingsLimit)
     case settingsBolusDelivery
+    case settingsDynamicISF
     case settingsAlgorithmAdvanced
     case settingsNotificationPermissions
+    case settingsGlucoseAlerts
     case settingsSystemAlerts
     case settingsGraph
     case settingsStatisticsBar
@@ -87,19 +96,41 @@ extension Screen {
         case .settingsProfile:
             Settings.ProfileView()
         case .settingsPersonalInformation:
-            Settings.PersonalInformationView()
+            Settings.PersonalInformationView(resolver: resolver)
         case .settingsLanguageUnits:
             Settings.LanguageUnitsView(resolver: resolver)
         case .settingsBackupRestore:
             Settings.BackupRestoreView()
+        case .settingsBackupList:
+            Settings.BackupListView()
+        case .settingsBackupConfiguration:
+            Settings.BackupConfigurationView()
+        case .settingsCGM:
+            Settings.CGMView(resolver: resolver)
+        case .settingsCGMConnection:
+            CGMSettings.RootView(
+                resolver: resolver, displayClose: false, connectionOnly: true,
+                bluetoothManager: resolver.resolve(BluetoothStateManager.self)!
+            )
+            .toolbar(.visible, for: .navigationBar)
+        case .settingsPump:
+            Settings.PumpView(resolver: resolver)
+        case .settingsCarbSensitivity:
+            Settings.CarbSensitivityView()
         case .settingsSafetyLimits:
             Settings.SafetyLimitsView(resolver: resolver)
+        case let .settingsLimit(limit):
+            Settings.SafetyLimitEditor(resolver: resolver, limit: limit)
+        case .settingsDynamicISF:
+            Settings.DynamicISFView(resolver: resolver)
         case .settingsBolusDelivery:
             Settings.BolusDeliveryView(resolver: resolver)
         case .settingsAlgorithmAdvanced:
-            Settings.AdvancedView()
+            Settings.AdvancedView(resolver: resolver)
         case .settingsNotificationPermissions:
             Settings.NotificationPermissionsView()
+        case .settingsGlucoseAlerts:
+            Settings.GlucoseAlertProfilesView(units: resolver.resolve(SettingsManager.self)?.settings.units ?? .mgdL)
         case .settingsSystemAlerts:
             Settings.SystemAlertsView()
         case .settingsGraph:
@@ -107,7 +138,7 @@ extension Screen {
         case .settingsStatisticsBar:
             Settings.StatisticsBarView(resolver: resolver)
         case .settingsCaregivers:
-            Settings.CaregiversView()
+            Settings.CaregiversView(units: resolver.resolve(SettingsManager.self)?.settings.units ?? .mgdL)
         case .settingsSupport:
             Settings.SupportView(resolver: resolver)
         case .settingsAbout:
@@ -120,16 +151,19 @@ extension Screen {
             ConfigEditor.RootView(resolver: resolver, file: file)
         case .nighscoutConfig:
             NightscoutConfig.RootView(resolver: resolver, displayClose: false)
+                .toolbar(.visible, for: .navigationBar)
         case .nighscoutConfigDirect:
             NightscoutConfig.RootView(resolver: resolver, displayClose: true)
         case .tidepoolConfig:
             TidepoolStartView(resolver: resolver, state: Settings.StateModel())
+                .toolbar(.visible, for: .navigationBar)
         case .pumpConfig:
             PumpConfig.RootView(
                 resolver: resolver,
                 displayClose: false,
                 bluetoothManager: resolver.resolve(BluetoothStateManager.self)!
             )
+            .toolbar(.visible, for: .navigationBar)
         case .pumpConfigDirect:
             PumpConfig.RootView(
                 resolver: resolver,
@@ -138,12 +172,16 @@ extension Screen {
             )
         case .basalProfileEditor:
             BasalProfileEditor.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .isfEditor:
             ISFEditor.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .crEditor:
             CarbRatioEditor.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .targetsEditor:
             TargetsEditor.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .therapyProfiles:
             TherapyProfiles.RootView(resolver: resolver)
         case let .therapyProfileDetail(name):
@@ -171,6 +209,7 @@ extension Screen {
             )
         case .healthkit:
             AppleHealthKit.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .glucoseAlerts:
             GlucoseAlerts.RootView(resolver: resolver)
         case .deviceAlarms:
@@ -181,12 +220,15 @@ extension Screen {
             MealSettings.RootView(resolver: resolver)
         case .iconConfig:
             IconConfig.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .overrideConfig:
             Adjustments.RootView(resolver: resolver)
         case .watch:
             WatchConfig.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .statistics:
             Stat.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .userInterfaceSettings:
             UserInterfaceSettings.RootView(resolver: resolver)
         case .bolusCalculatorConfig:
@@ -199,12 +241,13 @@ extension Screen {
             Calibrations.RootView(resolver: resolver)
         case .shortcutsConfig:
             ShortcutsConfig.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .remoteControlConfig:
             RemoteControlConfig.RootView(resolver: resolver)
         case .devices:
             DevicesView()
         case .therapySettings:
-            TherapySettingsView()
+            TherapySettingsView(resolver: resolver)
         case .algorithmSettings:
             AlgorithmSettings()
         case .featureSettings:
@@ -213,6 +256,7 @@ extension Screen {
             NotificationsView(resolver: resolver)
         case .liveActivitySettings:
             LiveActivitySettings.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .liveActivityBottomRowSettings:
             LiveActivityWidgetConfiguration(resolver: resolver, state: LiveActivitySettings.StateModel())
         case .calendarEventSettings:
@@ -233,6 +277,7 @@ extension Screen {
             UnitsLimitsSettings.RootView(resolver: resolver)
         case .appDiagnostics:
             AppDiagnostics.RootView(resolver: resolver)
+                .toolbar(.visible, for: .navigationBar)
         case .settingsExport:
             SettingsExport.RootView(resolver: resolver)
         case .treatmentsSettings:

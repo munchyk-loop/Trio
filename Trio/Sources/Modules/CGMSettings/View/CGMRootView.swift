@@ -6,6 +6,7 @@ extension CGMSettings {
     struct RootView: BaseView {
         let resolver: Resolver
         let displayClose: Bool
+        var connectionOnly = false
         let bluetoothManager: BluetoothStateManager
         @StateObject var state = StateModel()
         @State private var shouldDisplayHint: Bool = false
@@ -106,80 +107,57 @@ extension CGMSettings {
                     }.listRowBackground(Color.chart)
                 }
 
-                SettingInputSection(
-                    decimalValue: $decimalPlaceholder,
-                    booleanValue: $state.smoothGlucose,
-                    shouldDisplayHint: $shouldDisplayHint,
-                    selectedVerboseHint: Binding(
-                        get: { selectedVerboseHint },
-                        set: {
-                            selectedVerboseHint = $0.map { AnyView($0) }
-                            hintLabel = String(localized: "Smooth CGM Readings")
-                        }
-                    ),
-                    units: state.units,
-                    type: .boolean,
-                    label: String(localized: "Smooth CGM Readings"),
-                    miniHint: String(localized: "Smooth your CGM readings to reduce erratic jumps and better reflect natural glucose trends."),
-                    verboseHint: VStack(alignment: .leading, spacing: 10) {
-                        Text("Default: OFF").bold()
+                if !connectionOnly {
+                    SettingInputSection(
+                        decimalValue: $decimalPlaceholder,
+                        booleanValue: $state.smoothGlucose,
+                        shouldDisplayHint: $shouldDisplayHint,
+                        selectedVerboseHint: Binding(
+                            get: { selectedVerboseHint },
+                            set: {
+                                selectedVerboseHint = $0.map { AnyView($0) }
+                                hintLabel = String(localized: "Smooth CGM Readings")
+                            }
+                        ),
+                        units: state.units,
+                        type: .boolean,
+                        label: String(localized: "Smooth CGM Readings"),
+                        miniHint: String(
+                            localized: "Smooth your CGM readings to reduce erratic jumps and better reflect natural glucose trends."
+                        ),
+                        verboseHint: VStack(alignment: .leading, spacing: 10) {
+                            Text("Default: OFF").bold()
 
-                        Text(
-                            "This feature smooths your CGM readings to reduce noise and make them easier to read. It is based on a method used in AndroidAPS (AAPS). It uses two approaches: one that reacts quickly to recent changes, and one that looks at longer trends. These are combined to give a balanced result."
-                        )
-
-                        Text(
-                            "Trio will always display values based on your actual (raw) CGM readings. Smoothing does not change your real values or alerts."
-                        )
-
-                        Text("When this feature is enabled:")
-
-                        VStack(alignment: .leading) {
                             Text(
-                                "• The main chart and treatment chart show a light gray trend line for the smoothed values. The glucose dots always show your original CGM readings."
+                                "This feature smooths your CGM readings to reduce noise and make them easier to read. It is based on a method used in AndroidAPS (AAPS). It uses two approaches: one that reacts quickly to recent changes, and one that looks at longer trends. These are combined to give a balanced result."
                             )
 
-                            Text("• In Trio history, you will see the smoothed value next to the original reading.")
-
-                            Text("• When you long-press a chart, the pop-up will show both the original and smoothed values.")
-                        }
-
-                        Text(
-                            "It can handle small gaps in data and ignores sensor error values. It needs 4 readings in a row, each arriving within 12 minutes of the one before it, to work properly. Only CGM readings are smoothed—manual entries are not changed."
-                        )
-
-                        Text(
-                            "This helps Trio make more stable dosing decisions by avoiding over-reactions to small or short-term changes. Important trends are kept, while unreliable fluctuations are filtered out."
-                        )
-                    },
-                    headerText: String(localized: "CGM Reliability")
-                )
-
-                if !displayClose {
-                    Section {
-                        SettingsUpcomingRow("Erratic CGM → Raise Target")
-                            .settingsSearchTarget(label: String(localized: "Erratic CGM → Raise Target"))
-                        SettingsEditorLink(
-                            title: "Raise Target",
-                            screen: .algorithmAdvancedSettings,
-                            setting: String(localized: "Noisy CGM Target Increase", comment: "Noisy CGM Target Increase")
-                        )
-                    }
-                    .settingsCard()
-
-                    Section {
-                        SettingsUpcomingRow("Sudden Rise → Pause AB")
-                            .settingsSearchTarget(label: String(localized: "Sudden Rise → Pause AB"))
-                        SettingsEditorLink(
-                            title: "Rise Threshold",
-                            screen: .smbSettings,
-                            setting: String(
-                                localized: "Max Allowed Glucose Rise for SMB",
-                                comment: "Max Allowed Glucose Rise for SMB, formerly Max Delta-BG Threshold"
+                            Text(
+                                "Trio will always display values based on your actual (raw) CGM readings. Smoothing does not change your real values or alerts."
                             )
-                        )
-                    }
-                    .settingsCard()
+
+                            Text("When this feature is enabled:")
+
+                            VStack(alignment: .leading) {
+                                Text(
+                                    "• The main chart and treatment chart show a light gray trend line for the smoothed values. The glucose dots always show your original CGM readings."
+                                )
+
+                                Text("• In Trio history, you will see the smoothed value next to the original reading.")
+
+                                Text("• When you long-press a chart, the pop-up will show both the original and smoothed values.")
+                            }
+
+                            Text(
+                                "It can handle small gaps in data and ignores sensor error values. It needs 4 readings in a row, each arriving within 12 minutes of the one before it, to work properly. Only CGM readings are smoothed—manual entries are not changed."
+                            )
+
+                            Text(
+                                "This helps Trio make more stable dosing decisions by avoiding over-reactions to small or short-term changes. Important trends are kept, while unreliable fluctuations are filtered out."
+                            )
+                        },
+                        headerText: String(localized: "CGM Reliability")
+                    )
                 }
             }
             .scrollContentBackground(.hidden).background(appState.trioBackgroundColor(for: colorScheme))

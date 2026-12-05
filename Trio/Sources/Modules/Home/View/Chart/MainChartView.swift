@@ -48,7 +48,9 @@ struct MainChartView: View {
 
     // MARK: - Continuous zoom / pan state
 
-    /// Length of the visible x-axis window in seconds. Driven exclusively by the pinch gesture.
+    @AppStorage(MainChartHelper.Config.viewSpanKey) private var preferredSpan = MainChartHelper.Config.defaultVisibleSeconds
+
+    /// Length of the visible x-axis window in seconds.
     @State var visibleSeconds: TimeInterval = MainChartHelper.Config.defaultVisibleSeconds
 
     /// Date at the leading (left) edge of the visible window. Owned by the gesture layer;
@@ -178,6 +180,11 @@ struct MainChartView: View {
         .onChange(of: scrollPosition) {
             updateRenderWindow()
         }
+        .onChange(of: preferredSpan) {
+            if MainChartHelper.Config.zoomPresets.contains(preferredSpan) {
+                setVisibleSpan(preferredSpan)
+            }
+        }
         .onChange(of: visibleSeconds) {
             updateRenderWindow(force: true)
         }
@@ -197,6 +204,9 @@ struct MainChartView: View {
         .onAppear {
             if !mainChartHasInitialized {
                 state.updateStartEndMarkers()
+                if MainChartHelper.Config.zoomPresets.contains(preferredSpan) {
+                    visibleSeconds = preferredSpan
+                }
                 scrollToTrailingEdge()
                 updateRenderWindow(force: true)
                 mainChartHasInitialized = true
@@ -465,6 +475,10 @@ extension MainChartView {
     private func cycleZoomPreset() {
         let presets = MainChartHelper.Config.zoomPresets
         let next = presets.first(where: { $0 > visibleSeconds + 1 }) ?? presets[0]
+        setVisibleSpan(next)
+    }
+
+    private func setVisibleSpan(_ next: TimeInterval) {
         let trailing = scrollPosition.addingTimeInterval(visibleSeconds)
         momentumTask?.cancel()
         // Snap, like pinch commits: animating the zoom animates canvasWidth,

@@ -40,18 +40,17 @@ extension Settings {
         @State private var versionInfo = VersionInfo()
 
         var body: some View {
-            SettingsPage {
-                Section {
-                    SettingsRow(title: "Version", value: Text(versionInfo.version))
-                    SettingsRow(title: "Branch", value: Text(versionInfo.buildDetails.trioBranch))
-                    SettingsRow(title: "Build", value: Text(versionInfo.build))
-                    SettingsRow(title: "Commit", value: Text(versionInfo.buildDetails.trioCommitSHA))
-                } header: {
-                    Text("Trio").textCase(nil)
+            SettingsScreen("About", action: SettingsNavigationAction(symbol: "doc.on.doc", label: "Copy version information") {
+                UIPasteboard.general.string =
+                    "Trio v\(versionInfo.version) (\(versionInfo.build)) \(versionInfo.buildDetails.branchAndSha)"
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }) {
+                SettingsGroup(title: "Trio") {
+                    SettingsField(title: "Version", value: versionInfo.version)
+                    SettingsField(title: "Branch", value: versionInfo.buildDetails.trioBranch)
+                    SettingsField(title: "Build", value: versionInfo.buildDetails.trioCommitSHA)
                 }
-                .settingsCard()
-
-                Section {
+                SettingsGroup {
                     versionRow("Latest main", version: versionInfo.latestVersion, hasUpdate: versionInfo.isUpdateAvailable)
                     if versionInfo.buildDetails.trioBranch != "main" {
                         versionRow(
@@ -61,48 +60,25 @@ extension Settings {
                         )
                     }
                     if versionInfo.isBlacklisted {
-                        Label("Warning: Known issues. Update now.", systemImage: "exclamationmark.octagon.fill")
-                            .foregroundStyle(.red)
+                        SettingsField(title: "Warning: Known issues. Update now.", symbol: "exclamationmark.octagon.fill")
                     }
                 }
-                .settingsCard()
-
                 if !versionInfo.buildDetails.submodules.isEmpty {
-                    Section {
+                    SettingsGroup(title: "Submodules") {
                         ForEach(versionInfo.buildDetails.submodules.keys.sorted(), id: \.self) { name in
                             if let info = versionInfo.buildDetails.submodules[name] {
-                                KeyValueRow(key: name, value: info.commitSHA)
+                                SettingsField(title: name, value: info.commitSHA)
                             }
                         }
-                    } header: {
-                        Text("Submodules").textCase(nil)
                     }
-                    .settingsCard()
                 }
             }
-            .navigationTitle("About")
             .task { versionInfo = await VersionInfo.load() }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        UIPasteboard.general.string =
-                            "Trio v\(versionInfo.version) (\(versionInfo.build)) \(versionInfo.buildDetails.branchAndSha)"
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
-                    } label: {
-                        Label("Copy version information", systemImage: "doc.on.doc")
-                    }
-                }
-            }
         }
 
-        private func versionRow(_ title: LocalizedStringKey, version: String?, hasUpdate: Bool) -> some View {
-            SettingsRow(
-                title: title,
-                value: version.map { number in
-                    Text(number) + Text(" ") + Text(Image(systemName: hasUpdate ? "arrow.up.circle.fill" : "checkmark.circle.fill"))
-                }
-            )
-            .accessibilityHint(hasUpdate ? Text("Update available") : Text(""))
+        private func versionRow(_ title: String, version: String?, hasUpdate: Bool) -> some View {
+            SettingsField(title: title, value: version)
+                .accessibilityHint(hasUpdate ? Text("Update available") : Text(""))
         }
     }
 
@@ -111,44 +87,44 @@ extension Settings {
         @StateObject var state = StateModel()
 
         var body: some View {
-            SettingsPage {
-                Section {
-                    ReportLinkRow(title: "Trio Discord", url: "https://discord.triodocs.org")
-                    ReportLinkRow(title: "Trio Facebook", url: "https://facebook.triodocs.org")
-                    ReportLinkRow(title: "Trio Help Guide", url: "https://triodocs.org/")
-                } header: {
-                    Text("Community Assistance").textCase(nil)
+            SettingsScreen("Support") {
+                SettingsGroup(title: "Community Assistance") {
+                    supportLink("Trio Discord", url: "https://discord.triodocs.org")
+                    supportLink("Trio Facebook", url: "https://facebook.triodocs.org")
+                    supportLink("Trio Help Guide", url: "https://triodocs.org/")
                 }
-                .settingsCard()
 
-                Section {
+                SettingsGroup(title: "Troubleshooting & Concerns") {
                     LogShareRow(
                         title: "App Logs",
                         footnote: "Save the file or send it to someone helping you on Discord or Facebook. Contains glucose, insulin and carbs; passwords and serial numbers are removed.",
                         kinds: state.logKinds,
                         logExport: state.logExport
                     )
-                    ReportLinkRow(
-                        title: "Report a Problem",
+                    .settingsRowSurface()
+                    .settingsAnchor("App Logs")
+                    supportLink(
+                        "Report a Problem",
                         footnote: "Public. Only for bugs you can describe without personal or health data.",
                         url: "https://github.com/nightscout/Trio/issues/new/choose"
                     )
-                } header: {
-                    Text("Troubleshooting & Concerns").textCase(nil)
                 }
-                .settingsCard()
 
-                Section {
-                    NavigationLink("Anonymized Sharing", value: Screen.appDiagnostics)
-                } header: {
-                    Text("Analytics").textCase(nil)
+                SettingsGroup(title: "Analytics") {
+                    SettingsLinkRow(title: "Anonymized Sharing", destination: .appDiagnostics)
                 }
-                .settingsCard()
             }
-            .navigationTitle("Support")
             .onAppear(perform: configureView)
         }
+
+        private func supportLink(_ title: String, footnote: LocalizedStringKey? = nil, url: String) -> some View {
+            ReportLinkRow(title: LocalizedStringKey(title), footnote: footnote, url: url)
+                .buttonStyle(.plain)
+                .settingsRowSurface()
+                .settingsAnchor(title)
+        }
     }
+
     struct ReleaseNotesView: View {
         @ObservedObject private var service = ReleaseNotesService.shared
 
@@ -169,5 +145,4 @@ extension Settings {
             .task { await service.load() }
         }
     }
-
 }

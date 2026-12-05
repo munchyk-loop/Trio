@@ -27,15 +27,6 @@ extension GlucoseAlerts {
 
         var body: some View {
             List {
-                Section {
-                    NavigationLink("Add Profile") { Settings.AlertProfilePreview() }
-                } header: {
-                    Text("Profiles").textCase(nil)
-                } footer: {
-                    Text("Coming Soon")
-                }
-                .settingsCard()
-
                 if !enabledAlerts.isEmpty {
                     Section(header: Text("Enabled")) {
                         ForEach(enabledAlerts) { alarm in

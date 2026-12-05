@@ -5,65 +5,27 @@ import UserNotifications
 
 struct NotificationsView: View {
     let resolver: Resolver
-
     @State private var notificationsDisabled = false
-    @State private var showAlert = false
-    @State private var showSnoozeSheet = false
 
     var body: some View {
-        SettingsPage {
-            Section {
-                NavigationLink(value: Screen.settingsNotificationPermissions) {
-                    HStack {
-                        Text("Permissions")
-                        if notificationsDisabled {
-                            Spacer()
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .foregroundStyle(.red)
-                                .accessibilityLabel(Text("Notifications are disabled"))
-                        }
-                    }
-                }
+        SettingsScreen("Notifications") {
+            SettingsGroup {
+                SettingsLinkRow(
+                    title: "Permissions", destination: .settingsNotificationPermissions,
+                    value: notificationsDisabled ? String(localized: "Disabled") : nil
+                )
             }
-            .settingsCard()
-
-            Section {
-                NavigationLink("System Alerts", value: Screen.settingsSystemAlerts)
-                NavigationLink("Glucose Alerts", value: Screen.glucoseAlerts)
+            SettingsGroup {
+                SettingsLinkRow(title: "System Alerts", destination: .settingsSystemAlerts)
+                SettingsLinkRow(title: "Glucose Alerts", destination: .settingsGlucoseAlerts)
             }
-            .settingsCard()
-
-            Section {
-                NavigationLink("Live Activity", value: Screen.liveActivitySettings)
-                NavigationLink("Calendar Events", value: Screen.calendarEventSettings)
-            }
-            .settingsCard()
-
-            Section {
-                Button("Snooze All Alarms", systemImage: "zzz") {
-                    showSnoozeSheet = true
-                }
-                NavigationLink("Day & Night Windows", value: Screen.alarmWindows)
-            }
-            .settingsCard()
-        }
-        .onReceive(resolver.resolve(AlertPermissionsChecker.self)!.$notificationsDisabled) { disabled in
-            if notificationsDisabled != disabled {
-                notificationsDisabled = disabled
-                showAlert = disabled
+            SettingsGroup {
+                SettingsLinkRow(title: "Live Activity", destination: .liveActivitySettings)
             }
         }
-        .alert("Notifications are Required", isPresented: $showAlert) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(
-                "Please authorize notifications by tapping 'Open iOS Settings' > 'Notifications' and enable 'Allow Notifications' for 'Notification Center' and 'Banners' Alerts."
-            )
+        .onReceive(resolver.resolve(AlertPermissionsChecker.self)!.$notificationsDisabled) {
+            notificationsDisabled = $0
         }
-        .sheet(isPresented: $showSnoozeSheet) {
-            SnoozeAlertsSheetView(resolver: resolver, isPresented: $showSnoozeSheet)
-        }
-        .navigationTitle("Notifications")
     }
 }
 
@@ -74,42 +36,41 @@ extension Settings {
         @State private var settings: UNNotificationSettings?
 
         var body: some View {
-            SettingsPage {
-                Section {
+            SettingsScreen("Permissions") {
+                SettingsGroup {
                     if let settings {
                         permission("Notifications", settings.alertSetting)
                         permission("Time Sensitive", settings.timeSensitiveSetting)
                         permission("Critical Alerts", settings.criticalAlertSetting)
                     } else {
-                        ProgressView()
+                        ProgressView().settingsRowSurface()
                     }
                 }
-                .settingsCard()
-
-                Section {
-                    Button("Open Notification Permissions") {
+                SettingsGroup {
+                    Button {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                             openURL(url)
                         }
+                    } label: {
+                        SettingsField(title: "Open Notification Permissions", accessory: .chevron)
                     }
+                    .buttonStyle(.plain)
                 }
-                .settingsCard()
             }
-            .navigationTitle("Permissions")
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 settings = await UNUserNotificationCenter.current().notificationSettings()
             }
         }
 
-        private func permission(_ title: LocalizedStringKey, _ setting: UNNotificationSetting) -> some View {
-            let value: Text
+        private func permission(_ title: String, _ setting: UNNotificationSetting) -> some View {
+            let value: String
             switch setting {
-            case .enabled: value = Text("Enabled").foregroundStyle(.green)
-            case .disabled: value = Text("Disabled").foregroundStyle(.red)
-            default: value = Text("Unavailable")
+            case .enabled: value = String(localized: "Enabled")
+            case .disabled: value = String(localized: "Disabled")
+            default: value = String(localized: "Unavailable")
             }
-            return SettingsRow(title: title, value: value)
+            return SettingsField(title: title, value: value)
         }
     }
 }
