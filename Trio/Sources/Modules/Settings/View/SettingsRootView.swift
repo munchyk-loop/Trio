@@ -39,26 +39,28 @@ extension Settings {
             .accessibilityHidden(loopMenuExpanded)
             .overlay(alignment: .topLeading) {
                 if loopMenuExpanded {
-                    Rectangle()
-                        .fill(.clear)
-                        .contentShape(Rectangle())
-                        .onTapGesture { closeLoopMenu() }
-                        .accessibilityHidden(true)
-                    LoopModeMenu(
-                        mode: state.dosingMode, canChangeMode: dependenciesConnected,
-                        select: { mode in
-                            setMode(mode)
-                            closeLoopMenu()
-                        },
-                        moreInfo: {
-                            closeLoopMenu()
-                            showLoopInfo = true
-                        }
-                    )
-                    .padding(.leading, 16)
-                    .padding(.top, 6)
-                    .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .topLeading)))
-                    .accessibilityAction(.escape) { closeLoopMenu() }
+                    ZStack(alignment: .topLeading) {
+                        Rectangle()
+                            .fill(.clear)
+                            .contentShape(Rectangle())
+                            .onTapGesture { closeLoopMenu() }
+                            .accessibilityHidden(true)
+                        LoopModeMenu(
+                            mode: state.dosingMode, canChangeMode: dependenciesConnected,
+                            select: { mode in
+                                setMode(mode)
+                                closeLoopMenu()
+                            },
+                            moreInfo: {
+                                closeLoopMenu()
+                                showLoopInfo = true
+                            }
+                        )
+                        .padding(.leading, 16)
+                        .padding(.top, 6)
+                        .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .topLeading)))
+                        .accessibilityAction(.escape) { closeLoopMenu() }
+                    }
                 }
             }
             .sheet(isPresented: $showLoopInfo) {

@@ -12,6 +12,8 @@ enum SettingsColors {
         dark: UIColor(red: 0.11, green: 0.27, blue: 0.40, alpha: 1)
     )
 
+    static let divider = Color(light: UIColor(white: 0, alpha: 0.10), dark: UIColor(white: 1, alpha: 0.13))
+
     static var background: some View {
         LinearGradient(
             stops: [
@@ -55,17 +57,20 @@ struct SettingsScreen<Content: View>: View {
 
     private let title: String?
     private let close: (() -> Void)?
+    private let showsBackButton: Bool
     private let action: SettingsNavigationAction?
     private let content: Content
 
     init(
         _ title: String? = nil,
         close: (() -> Void)? = nil,
+        showsBackButton: Bool = true,
         action: SettingsNavigationAction? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.close = close
+        self.showsBackButton = showsBackButton
         self.action = action
         self.content = content()
     }
@@ -74,11 +79,15 @@ struct SettingsScreen<Content: View>: View {
         VStack(spacing: 0) {
             if let title {
                 HStack(spacing: 12) {
-                    SettingsCircleButton(
-                        symbol: close == nil ? "chevron.left" : "xmark",
-                        label: close == nil ? "Back" : "Cancel"
-                    ) {
-                        if let close { close() } else { dismiss() }
+                    if showsBackButton {
+                        SettingsCircleButton(
+                            symbol: close == nil ? "chevron.left" : "xmark",
+                            label: close == nil ? "Back" : "Cancel"
+                        ) {
+                            if let close { close() } else { dismiss() }
+                        }
+                    } else {
+                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                     }
                     Text(title.localized)
                         .font(.headline)
@@ -156,8 +165,8 @@ struct SettingsGroup<Content: View>: View {
                     .padding(.horizontal, 16)
                     .accessibilityAddTraits(.isHeader)
             }
-            VStack(spacing: 1) { content }
-                .background(SettingsColors.edge)
+            VStack(spacing: 0.5) { content }
+                .background(SettingsColors.card.overlay(SettingsColors.divider))
                 .clipShape(.rect(cornerRadius: 23))
             if let description {
                 SettingsHelpText(description: description, help: help)

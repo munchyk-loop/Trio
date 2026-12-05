@@ -59,8 +59,10 @@ extension Settings {
         @State private var pending: DosingMode?
 
         var body: some View {
-            SettingsScreen("Loop Mode", close: { dismiss() }, action: .done {
-                if let pending, canChangeMode { select(pending) }
+            SettingsScreen("Loop Mode", showsBackButton: false, action: SettingsNavigationAction(
+                symbol: "checkmark", label: "Done", prominent: pending.map { $0 != mode } ?? false
+            ) {
+                if let pending, pending != mode, canChangeMode { select(pending) }
                 dismiss()
             }) {
                 LoopModeOptions(selection: pending ?? mode, fullLabels: true, canChangeMode: canChangeMode) {
@@ -71,7 +73,7 @@ extension Settings {
                 .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(SettingsColors.edge))
 
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Loop Modes").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text("Loop Modes").font(.headline).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
                     Text(
                         "Trio analyzes your glucose every 5 minutes to determine how insulin delivery should adjust in each moment. Choose which adjustments Trio can make automatically. All Loop Modes require an active CGM and insulin pump."
                     )
